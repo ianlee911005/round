@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         查房小幫手 (HIS 唯讀擷取)
 // @namespace    his-ward-helper
-// @version      0.9.18
+// @version      0.9.19
 // @updateURL    https://raw.githubusercontent.com/ianlee911005/round/main/his-ward-helper.user.js
 // @downloadURL  https://raw.githubusercontent.com/ianlee911005/round/main/his-ward-helper.user.js
 // @description  唯讀擷取病人資料（TPR、檢驗、NIS I/O、護理紀錄24h等），本機去識別化後整理成給 Claude 的資料包
@@ -3901,6 +3901,7 @@ const CARD_CSS = `
 .hwc .kv{font-size:13px;margin:1px 0}
 .hwc .kv b{display:inline-block;min-width:4.5em;color:var(--tx2);font-weight:500;margin-right:6px}
 .hwc .empty{color:var(--tx2);font-size:13px}
+.hwc tr.lz{cursor:pointer;-webkit-tap-highlight-color:rgba(37,125,224,.18)}.hwc tr.lz:active td{background:var(--bg2)}
 .hwc .cell[data-vz]{cursor:pointer;-webkit-tap-highlight-color:rgba(37,125,224,.18)}
 .hwc .cell .zh{font-size:10px;color:var(--s1);text-align:right;margin-top:1px}
 .hwc .sec{display:block}
@@ -3986,7 +3987,7 @@ function vitalCell(label, unit, rows, idxs, cls2, vz) {
   const when = main ? fmtMin(0 + (card_ts_ref.v + main[0])) : '';
   return `<div class="cell"${vz ? ` data-vz="${vz}" role="button" tabindex="0" aria-label="${cEsc(label)}，點一下看放大圖"` : ''}><div class="l"><span>${cEsc(label)}</span><span>${cEsc(when.slice(6))}</span></div>` +
     `<div class="v">${cEsc(big)}<span class="sub"> ${cEsc(unit)}</span></div>${sparkSvg(series, label + ' 趨勢')}` +
-    `<div class="r">24h 範圍 ${cEsc(rng)}${idxs.length === 2 ? '（收縮／舒張）' : ''}</div>${vz ? '<div class="zh">點一下放大</div>' : ''}</div>`;
+    `<div class="r">24h 範圍 ${cEsc(rng)}${idxs.length === 2 ? '（收縮／舒張）' : ''}</div></div>`;
 }
 /* ===== 生命徵象放大圖（點小圖開啟）：x 軸＝時間（每天 00:00 畫粗線並標日期，其餘每 3／6／12 小時一格），y 軸＝數值，兩軸都有標示；每個量測點都畫圓點，點不多時直接標數字 ===== */
 const VZ = {
@@ -4065,28 +4066,79 @@ function vitalZoomSvg(card, key, narrow) {
   const lastP = rows[rows.length - 1];
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${cEsc(d.label)}放大趨勢圖" style="width:100%;height:auto;max-height:78vh;display:block">${g}</svg><div class="sub" style="margin-top:4px">最近一筆：${cEsc(fmtMin(ts + lastP[0]))}　${d.idx.map((i) => cEsc(f1(nf(lastP[i])))).join(' / ')} ${cEsc(d.unit)}　·　共 ${rows.length} 筆</div>`;
 }
+
+/* ===== 檢驗項目放大圖：x＝每次抽血時間（依實際時間間隔排），y＝數值；偏高紅、偏低綠；下方列出每次的原始數值（含非數字結果） ===== */
+function labNum(v) { if (v == null || v === '') return null; const m = String(v).replace(/,/g, '').match(/-?\d+(?:\.\d+)?/); return m ? parseFloat(m[0]) : null; }
+function labZoomSvg(card, ti, ri, narrow) {
+  const tb = (card.labs || [])[ti]; const r = tb && tb.r[ri];
+  if (!r) return '<div class="empty">沒有資料</div>';
+  const fl = r[3] || '';
+  const pts = tb.d.map((t, i) => ({ t, raw: r[1][i], v: labNum(r[1][i]), f: fl[i] || '.' })).filter((p) => p.raw != null && p.raw !== '');
+  const num = pts.filter((p) => p.v != null);
+  const list = `<table style="margin-top:8px"><tr><th>時間</th><th>結果</th></tr>${pts.slice().reverse().map((p) => `<tr><td>${cEsc(fmtMin(p.t))}</td><td class="${p.f === 'H' ? 'hi' : p.f === 'L' ? 'lo' : p.f === '!' ? 'ab' : ''}">${cEsc(p.raw)}${p.f === 'H' ? ' ↑' : p.f === 'L' ? ' ↓' : ''}</td></tr>`).join('')}</table>`;
+  if (!num.length) return `<div class="sub">這個項目的結果不是數字，無法畫趨勢，列出每次結果：</div>${list}`;
+  const W = narrow ? 460 : 720; const H = narrow ? 400 : 380;
+  const P0 = { l: 64, r: 22, t: 28, b: 58 };
+  const lo0 = Math.min(...num.map((p) => p.v)); const hi0 = Math.max(...num.map((p) => p.v));
+  const yt = niceTicks(lo0 - Math.max((hi0 - lo0) * 0.15, Math.abs(hi0) * 0.02 + 0.01), hi0 + Math.max((hi0 - lo0) * 0.15, Math.abs(hi0) * 0.02 + 0.01), 5);
+  const ymin = yt[0]; const ymax = yt[yt.length - 1];
+  const tmin = Math.min(...num.map((p) => p.t)); const tmax = Math.max(...num.map((p) => p.t));
+  const spanT = Math.max(tmax - tmin, 1);
+  const xs = (t) => (num.length === 1 ? (P0.l + W - P0.r) / 2 : P0.l + 14 + ((t - tmin) / spanT) * (W - P0.l - P0.r - 28));
+  const ys = (v) => H - P0.b - ((v - ymin) / (ymax - ymin)) * (H - P0.t - P0.b);
+  let g = '';
+  for (const v of yt) g += `<line x1="${P0.l}" x2="${W - P0.r}" y1="${ys(v).toFixed(1)}" y2="${ys(v).toFixed(1)}" style="stroke:var(--ln);stroke-width:1"/><text x="${P0.l - 8}" y="${(ys(v) + 5).toFixed(1)}" text-anchor="end" style="fill:var(--tx2);font-size:18px">${cEsc(String(v))}</text>`;
+  let lastX = -1e9;
+  for (const p of num) { // 每個抽血時間一條垂直線＋日期（太擠就略過標籤）
+    const x = xs(p.t);
+    g += `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${P0.t - 6}" y2="${H - P0.b}" style="stroke:var(--ln);stroke-width:1;stroke-dasharray:3 4"/>`;
+    if (x - lastX >= (narrow ? 56 : 64)) { g += `<text x="${x.toFixed(1)}" y="${H - P0.b + 24}" text-anchor="middle" style="fill:var(--tx2);font-size:17px">${cEsc(fmtDay(p.t))}</text>`; lastX = x; }
+  }
+  g += `<line x1="${P0.l}" x2="${W - P0.r}" y1="${H - P0.b}" y2="${H - P0.b}" style="stroke:var(--tx2);stroke-width:1.5"/><line x1="${P0.l}" x2="${P0.l}" y1="${P0.t - 6}" y2="${H - P0.b}" style="stroke:var(--tx2);stroke-width:1.5"/>`;
+  g += `<text x="${(P0.l + W - P0.r) / 2}" y="${H - 8}" text-anchor="middle" style="fill:var(--tx2);font-size:18px">抽血日期（月/日，依實際間隔）</text>`;
+  g += `<text transform="translate(18 ${(P0.t + H - P0.b) / 2}) rotate(-90)" text-anchor="middle" style="fill:var(--tx2);font-size:18px">${cEsc(r[0])}</text>`;
+  if (num.length > 1) g += `<polyline fill="none" style="stroke:var(--s1);stroke-width:2.5;stroke-linejoin:round" points="${num.map((p) => `${xs(p.t).toFixed(1)},${ys(p.v).toFixed(1)}`).join(' ')}"/>`;
+  for (const p of num) {
+    const c = p.f === 'H' || p.f === '!' ? 'var(--hi)' : p.f === 'L' ? 'var(--lo)' : 'var(--s1)';
+    g += `<circle cx="${xs(p.t).toFixed(1)}" cy="${ys(p.v).toFixed(1)}" r="5.5" style="fill:${c};stroke:var(--bg);stroke-width:1.5"/><text x="${xs(p.t).toFixed(1)}" y="${(ys(p.v) - 11).toFixed(1)}" text-anchor="middle" style="fill:${c};font-size:16px;font-weight:700;font-variant-numeric:tabular-nums">${cEsc(p.raw)}</text>`;
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${cEsc(r[0])}趨勢圖" style="width:100%;height:auto;max-height:60vh;display:block">${g}</svg>${list}`;
+}
 /* 在 root 底下，點「.cell[data-vz]」就開放大圖（蓋滿畫面，點空白處或「關閉」關掉）。重複呼叫同一個 root 只會綁一次 */
 function bindVitalZoom(root, getCard) {
   if (!root || root.__vz) return;
   root.__vz = 1;
   const open = (cell) => {
     const card = getCard();
-    const key = cell && cell.getAttribute('data-vz');
+    const key = cell && (cell.getAttribute('data-vz') || cell.getAttribute('data-lz'));
     if (!card || !key) return;
-    const d = VZ[key];
+    const isLab = cell.hasAttribute('data-lz');
+    const narrow = typeof innerWidth === 'number' && innerWidth < 600;
+    let title; let body;
+    if (isLab) {
+      const [ti, ri] = key.split('.').map(Number);
+      const tb = (card.labs || [])[ti]; const r = tb && tb.r[ri];
+      title = `${card.a} · ${r ? r[0] : ''}${tb ? '（' + tb.n + '）' : ''}`;
+      body = labZoomSvg(card, ti, ri, narrow);
+    } else {
+      const d = VZ[key];
+      title = `${card.a} · ${d ? d.label : ''}（過去 3 天）`;
+      body = vitalZoomSvg(card, key, narrow);
+    }
     const dark = typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme:dark)').matches;
     const ov = document.createElement('div');
     ov.className = 'hwc' + (cell.closest && cell.closest('.hwc.d') ? ' d' : cell.closest && cell.closest('.hwc.l') ? ' l' : dark ? ' d' : '');
     ov.style.cssText = 'position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:12px;font:15px/1.45 -apple-system,"PingFang TC","Noto Sans TC",sans-serif';
-    ov.innerHTML = `<style>${CARD_CSS}</style><div style="background:var(--bg);color:var(--tx);border-radius:14px;padding:10px 12px;width:min(100%,1000px);max-height:96vh;overflow:auto;box-shadow:0 8px 30px rgba(0,0,0,.5)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:16px">${cEsc(card.a)} · ${cEsc(d ? d.label : '')}（過去 3 天）</b><button type="button" class="vzx" style="font:inherit;border:1px solid var(--ln);background:var(--bg2);color:var(--tx);border-radius:10px;padding:6px 14px">關閉</button></div>${vitalZoomSvg(card, key, typeof innerWidth === 'number' && innerWidth < 600)}</div>`;
+    ov.innerHTML = `<style>${CARD_CSS}</style><div style="background:var(--bg);color:var(--tx);border-radius:14px;padding:10px 12px;width:min(100%,1000px);max-height:96vh;overflow:auto;box-shadow:0 8px 30px rgba(0,0,0,.5)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:16px">${cEsc(title)}</b><button type="button" class="vzx" style="font:inherit;border:1px solid var(--ln);background:var(--bg2);color:var(--tx);border-radius:10px;padding:6px 14px">關閉</button></div>${body}</div>`;
     const close = () => { ov.remove(); document.removeEventListener('keydown', onKey, true); };
     const onKey = (e) => { if (e.key === 'Escape') close(); };
     ov.addEventListener('click', (e) => { if (e.target === ov || (e.target.closest && e.target.closest('.vzx'))) close(); });
     document.addEventListener('keydown', onKey, true);
     (document.body || document.documentElement).appendChild(ov);
   };
-  root.addEventListener('click', (e) => { const c = e.target.closest && e.target.closest('.cell[data-vz]'); if (c && root.contains(c)) open(c); });
-  root.addEventListener('keydown', (e) => { if (e.key !== 'Enter' && e.key !== ' ') return; const c = e.target.closest && e.target.closest('.cell[data-vz]'); if (c) { e.preventDefault(); open(c); } });
+  const SELZ = '.cell[data-vz],tr[data-lz]';
+  root.addEventListener('click', (e) => { const c = e.target.closest && e.target.closest(SELZ); if (c && root.contains(c)) open(c); });
+  root.addEventListener('keydown', (e) => { if (e.key !== 'Enter' && e.key !== ' ') return; const c = e.target.closest && e.target.closest(SELZ); if (c) { e.preventDefault(); open(c); } });
 }
 const card_ts_ref = { v: 0 };
 /* 舊資料（整段壓成一行、用 " > " 分項）的補救排版；手機頁沒有 common.js，所以在這裡自帶一份 */
@@ -4119,7 +4171,7 @@ function normLayout(l) {
   const ids = CARD_SECS.map((x) => x[0]);
   const order = (Array.isArray(l.order) ? l.order : []).filter((x, i, a) => ids.includes(x) && a.indexOf(x) === i);
   for (const id of ids) if (!order.includes(id)) order.push(id); // 之後新增的區塊補在最後
-  return { order, hide: (Array.isArray(l.hide) ? l.hide : []).filter((x) => ids.includes(x)), theme: ['l', 'd'].includes(l.theme) ? l.theme : 'auto', accent: l.accent || 'blue', fs: ['s', 'l'].includes(l.fs) ? l.fs : 'm' };
+  return { order, hide: (Array.isArray(l.hide) ? l.hide : []).filter((x) => ids.includes(x)), theme: ['l', 'd'].includes(l.theme) ? l.theme : 'auto', accent: l.accent || 'blue', nots: !!l.nots, fs: ['s', 'l'].includes(l.fs) ? l.fs : 'm' };
 }
 
 function renderCardHTML(card, layout) {
@@ -4133,7 +4185,7 @@ function renderCardHTML(card, layout) {
   let cur = '_';
   const S = (id) => { cur = id; };
   const P = (x) => { (parts[cur] = parts[cur] || []).push(x); };
-  h.push(`<div class="hd"><span class="bed">${cEsc(card.a)}</span><span class="sub">資料擷取於 ${cEsc(fmtMin(card.ts))}</span></div>`);
+  h.push(`<div class="hd"><span class="bed">${cEsc(card.a)}</span>${lay.nots ? '' : `<span class="sub">資料擷取於 ${cEsc(fmtMin(card.ts))}</span>`}</div>`);
 
   h.push('<div class="leg"><i style="color:var(--hi)">紅字</i>＝偏高　<i style="color:var(--lo)">綠字</i>＝偏低　<span class="tag">新</span>底色＝近 24 小時內開立／開始，或醫囑執行中</div>');
 S('hw');
@@ -4185,18 +4237,20 @@ S('lab');
   P('<h2>檢驗（最近幾次，右邊最新）</h2>');
   if (!card.labs || !card.labs.length) P('<div class="empty">尚未擷取</div>');
   else {
-    for (const tb of card.labs) {
-      P(`<div class="sub" style="margin:6px 0 2px">${cEsc(tb.n)}</div><table><tr><th></th>${tb.d.map((d) => `<th>${cEsc(fmtDay(d))}</th>`).join('')}</tr>`);
-      for (const r of tb.r) {
+    card.labs.forEach((tb, ti) => {
+      const k0 = Math.max(0, tb.d.length - 5); // 表格只顯示最近 5 次；放大圖用全部（雲端完整傳輸時會帶更多次）
+      P(`<div class="sub" style="margin:6px 0 2px">${cEsc(tb.n)}</div><table><tr><th></th>${tb.d.slice(k0).map((d) => `<th>${cEsc(fmtDay(d))}</th>`).join('')}</tr>`);
+      tb.r.forEach((r, ri) => {
         const fl = r[3] || '';
-        P(`<tr><td>${cEsc(r[0])}</td>${r[1].map((v, i) => {
+        P(`<tr data-lz="${ti}.${ri}" role="button" tabindex="0" class="lz"><td>${cEsc(r[0])}</td>${r[1].slice(k0).map((v, j) => {
+          const i = j + k0;
           const f = fl[i] || '.';
           const cls = (i === r[1].length - 1 ? 'last ' : '') + (f === 'H' ? 'hi' : f === 'L' ? 'lo' : f === '!' ? 'ab' : '');
           return `<td class="${cls.trim()}">${cEsc(v == null ? '' : v)}${i === r[1].length - 1 ? cEsc(r[2] || '') : ''}</td>`;
         }).join('')}</tr>`);
-      }
+      });
       P('</table>');
-    }
+    });
   }
 
 S('med');
@@ -4570,7 +4624,7 @@ function buildCard(alias, M, now, opts) {
     for (const [name, tbl] of Object.entries(M.labs.tables)) {
       const key = Object.keys(CARD_LABS).find((k) => new RegExp(k, 'i').test(tbl.type || name));
       let idx = key ? CARD_LABS[key].map((c) => tbl.cols.indexOf(c)).filter((i) => i >= 0) : [];
-      const rows = (tbl.rows || []).slice(-5);
+      const rows = (tbl.rows || []).slice(-NN(5)); // QR 只帶最近 5 次；雲端完整傳輸多帶幾次，給檢驗趨勢圖用（表格仍只顯示最近 5 次）
       if (!idx.length) idx = tbl.cols.map((c, i) => i).filter((i) => tbl.cols[i] !== '日期' && rows.some((r) => cNum(r.vals[i]) != null)).slice(0, 12);
       const shown = rows.filter((r) => idx.some((i) => r.vals[i] !== '' && r.vals[i] !== '-'));
       idx = idx.filter((i) => shown.some((r) => r.vals[i] !== '' && r.vals[i] !== '-'));
