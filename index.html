@@ -74,20 +74,49 @@ body.notes-open{padding-bottom:var(--npad,52vh)}
 .rz[data-e=se]::after{content:"";position:absolute;right:15px;bottom:15px;width:12px;height:12px;border-right:3px solid #9aa6b8;border-bottom:3px solid #9aa6b8;border-radius:0 0 4px 0}
 .inkbar svg{width:20px;height:20px;display:block;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.inkbar .wd{display:block;border-radius:50%;background:#555}.inkbar .wb{display:flex;align-items:center;justify-content:center;width:32px;height:34px;padding:0}.inkbar .ib{display:flex;align-items:center;justify-content:center;width:36px;height:34px;padding:0}#inkbar{gap:4px;flex-wrap:wrap}#inkbar .dotb{padding:2px 8px;height:34px}
 #pick{flex:1;min-width:0;font-weight:600}.top{flex-direction:column;align-items:stretch;gap:6px}.top .r1{display:flex;gap:8px;align-items:center}
-.priv{font-size:11px;color:var(--tx2);margin-top:20px}
+
+html[data-th=l]{color-scheme:light;--bg:#fff;--bg2:#f4f5f7;--tx:#191919;--tx2:#666;--ln:#e3e5e8;--s1:#257de0;--btn:#257de0;--dng:#c0392b}
+html[data-th=d]{color-scheme:dark;--bg:#191919;--bg2:#242424;--tx:#efefef;--tx2:#9c9c9c;--ln:#333;--s1:#338ced;--btn:#1f66c0;--dng:#ff8a7d}
+#btnset{position:relative}#btnset .dot{position:absolute;right:3px;top:3px;width:8px;height:8px;border-radius:50%;background:transparent}
+#btnset.ok .dot{background:#4cb572}#btnset.pw .dot{background:#e0993a}
+#setpanel{max-height:72vh;overflow-y:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--ln);background:var(--bg2);border-radius:12px;padding:10px 12px;margin:0 0 10px}
+#setpanel .cp{display:flex;justify-content:space-between;align-items:center}#setpanel .x{border:0;background:none;font-size:16px;color:var(--tx2);padding:0 6px}
+#setpanel .tabs{display:flex;gap:6px;margin:8px 0}#setpanel .tabs button{flex:1;padding:6px 10px}#setpanel .tabs button.on{border-color:var(--s1);box-shadow:0 0 0 1px var(--s1) inset;font-weight:600}
+#cloudpanel{border:0;background:none;padding:0;margin:0;border-radius:0}
+.setrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0}.setrow>b{min-width:3.2em;font-size:13px;color:var(--tx2);font-weight:600}
+.setrow button{padding:5px 10px;border-radius:9px;font-size:14px}.setrow button.on{border-color:var(--s1);box-shadow:0 0 0 1px var(--s1) inset;font-weight:600}
+.sw{width:28px;height:28px;border-radius:50%!important;padding:0!important;border:2px solid var(--ln)!important}.sw.on{border-color:var(--tx)!important;box-shadow:0 0 0 2px var(--bg) inset!important}
+.secl{display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px solid var(--ln);font-size:14px}.secl label{flex:1;display:flex;align-items:center;gap:8px;min-width:0}.secl input{width:20px;height:20px}.secl button{padding:2px 10px;font-size:16px;line-height:1.2}
+.secl.off span{color:var(--tx2);text-decoration:line-through}
+.selbtn{font-size:12px;padding:3px 10px;border-radius:999px;margin-left:8px}
+#selbar{position:fixed;left:0;right:0;bottom:0;z-index:16;background:var(--bg);border-top:2px solid var(--s1);padding:8px 12px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(0,0,0,.25)}
+#selbar .sbr{display:flex;gap:8px;align-items:center;margin:2px 0}#selbar .sbr b{flex:1;font-size:14px}#selbar input{flex:1;min-width:0;font:inherit;padding:8px;border-radius:10px;border:1px solid var(--ln);background:var(--bg2);color:var(--tx)}
+#selbar .sbs{padding:3px 10px;font-size:13px}#selcopy{background:var(--btn);color:#fff;border-color:var(--btn);font-weight:600}
+body.selmode{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+#card.sel .sh{cursor:pointer;position:relative;padding-left:28px}
+#card.sel .sh::before{content:"＋";position:absolute;left:0;top:-2px;width:22px;height:22px;line-height:20px;text-align:center;border-radius:50%;border:1.5px solid var(--s1);color:var(--s1);font-size:15px;font-weight:700;letter-spacing:0}
+#card.sel .sh.on::before{content:"✓";background:var(--s1);color:#fff}
+#card.sel .su{cursor:pointer;outline:1px dashed var(--ln);outline-offset:1px;border-radius:4px;-webkit-user-select:none;user-select:none}
+#card.sel .su.on{background:rgba(37,125,224,.18);outline:2px solid var(--s1)}
+#card.sel tr.su.on td{background:rgba(37,125,224,.18)}
+#card.sel summary{pointer-events:auto}
+#copyfb{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:14px}#copyfb>div{background:var(--bg);border-radius:14px;padding:12px;width:min(100%,560px)}#copyfb textarea{height:46vh}
 </style></head><body>
-<div class="top"><div class="r1"><h1>查房卡</h1><button id="btnscan">掃描</button><button id="btnsync" hidden>同步</button><button id="btncloud" class="cloudbtn" aria-label="雲端設定" title="雲端設定"><svg viewBox="0 0 48 32" width="34" height="23" aria-hidden="true"><path d="M13 29a9.5 9.5 0 0 1-1.5-18.9A12 12 0 0 1 34 8.5 9 9 0 0 1 38 9.2a9.4 9.4 0 0 1-1 19.8z" fill="var(--cl,#cfe6ff)" stroke="var(--cs,#6aa9ee)" stroke-width="1.4"/><circle cx="19" cy="19" r="1.7" fill="#3b4a63"/><circle cx="29" cy="19" r="1.7" fill="#3b4a63"/><circle cx="15.5" cy="22" r="2.2" fill="#ff9fb4" opacity=".75"/><circle cx="32.5" cy="22" r="2.2" fill="#ff9fb4" opacity=".75"/><path d="M21.5 22.2q2.5 2.6 5 0" fill="none" stroke="#3b4a63" stroke-width="1.5" stroke-linecap="round"/></svg></button><button id="btnpdf" class="ibtn" aria-label="匯出 PDF" title="匯出 PDF" hidden><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M6 2.5h8l5 5V20a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 20V4a1.5 1.5 0 0 1 1-1.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M14 2.5v5h5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><text x="12" y="17" font-size="6.4" font-weight="700" text-anchor="middle" fill="currentColor" font-family="-apple-system,Helvetica,Arial,sans-serif">PDF</text></svg></button></div><select id="pick" aria-label="切換病人" hidden></select></div>
+<div class="top"><div class="r1"><h1>查房卡</h1><button id="btnscan">掃描</button><button id="btnsync">同步</button><button id="btnset" aria-label="設定" title="設定">設定<i class="dot" id="setdot"></i></button></div><select id="pick" aria-label="切換病人" hidden></select></div>
+<div id="setpanel" hidden>
+<div class="cp"><b>設定</b><button id="cpx" class="x" aria-label="關閉">✕</button></div>
+<div class="tabs"><button id="tabpanel" class="on">面板</button><button id="tabcloud">雲端</button></div>
+<div id="panepanel"></div>
 <div id="cloudpanel" hidden>
-<div class="cp"><b>雲端同步設定</b><button id="cpx" class="x" aria-label="關閉">✕</button></div>
 <div id="cpstat" class="sub" style="margin:4px 0"></div>
 <div id="cpinfo" class="sub" style="margin:2px 0 6px;word-break:break-all"></div>
 <div id="cloudpw" hidden><div class="sub" style="margin:0 0 6px">請輸入電腦上設定的那組密碼（只存在這支手機）：</div><div class="add"><input id="pwin" type="password" autocomplete="off" placeholder="密碼" enterkeyhint="done"><button id="pwok">確定</button></div></div>
 <div id="dirbox" style="margin:6px 0"><div class="sub" style="margin:0 0 4px">已在電腦上設定並按過「儲存」？只輸入密碼就能帶入：</div><input id="dirurl" placeholder="電話簿網址（只需貼一次）" style="width:100%;margin-bottom:4px" hidden><div class="add"><input id="dpw" type="password" autocomplete="off" placeholder="密碼" enterkeyhint="go"><button id="dgo">帶入</button></div></div>
 <div class="acts"><button id="cpscan">掃描設定 QR</button><button id="cpsync" hidden>立即同步</button><button id="cloudoff" class="danger" hidden>取消雲端同步</button></div>
 </div>
+</div>
 <div id="list"></div>
 <div id="card" hidden></div>
-<div class="priv">電腦端安裝（兩步，Edge／Chrome 都可）：<br>① 先裝 Tampermonkey（只要一次）：<a href="https://microsoftedge.microsoft.com/addons/detail/tampermonkey/iikmkjmpaadaobahmlepeloendndfphd" target="_blank" rel="noopener">Edge 版</a>　<a href="https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo" target="_blank" rel="noopener">Chrome 版</a><br>② 再裝查房腳本：<a href="his-ward-helper.user.js">點這裡安裝／更新</a>（跳出 Tampermonkey 頁面後按「安裝」）<br>此頁面本身不含任何病人資料；平常不連網。只有你設定了雲端同步，才會連到你自己的 Google 試算表窗口下載加密卡片（密碼只存在這支手機）。卡片只存在這支裝置的瀏覽器裡，到期自動清除；卡片與筆記（打字＋手寫，同一張紙）都不會自動清除，要自己按「刪除這位病人」；匯出 PDF 在這支裝置上產生，不會上傳。<button id="clearall" class="danger" style="padding:4px 8px;font-size:12px">全部清除</button></div>
 <div id="scan" hidden><video id="video" playsinline muted autoplay></video><div class="bar"><div id="bar"></div></div><div class="ctl"><div id="prog"></div><button id="stop" style="margin-top:8px">取消</button></div></div>
 <button id="inkfab" class="fab" aria-label="筆記" title="筆記" hidden>✎</button>
 <div id="inkdock" hidden>
@@ -99,6 +128,7 @@ body.notes-open{padding-bottom:var(--npad,52vh)}
 </div>
 <div id="notes" hidden><div class="nh"><button id="nclose" aria-label="完成">完成</button><b id="ntitle">筆記</b><span class="hint" id="nhint"></span><button id="nclear" aria-label="清除全部筆記" title="清除全部筆記"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button></div><div id="nbar" role="toolbar" aria-label="文字格式"><button data-n="undo" aria-label="復原"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button data-n="redo" aria-label="重做"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button><span class="sep"></span><button data-n="bold" aria-label="粗體"><b>B</b></button><button data-n="italic" aria-label="斜體"><i style="font-family:serif">I</i></button><button data-n="underline" aria-label="底線"><u>U</u></button><button data-n="strikeThrough" aria-label="刪除線"><s>S</s></button><span class="sep"></span><button data-n="col:0" aria-label="黑字" style="color:#161616">●</button><button data-n="col:1" aria-label="紅字" style="color:#d6342c">●</button><button data-n="col:2" aria-label="藍字" style="color:#1d5fd0">●</button><button data-n="hi" aria-label="螢光筆"><span style="background:#fff2a8;color:#222;padding:0 5px;border-radius:3px;font-weight:700">A</span></button><span class="sep"></span><button data-n="h" aria-label="大標題"><b>H</b></button><button data-n="ul" aria-label="項目符號"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></button><button data-n="ol" aria-label="編號清單"><svg viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 5l1.5-1v4M3.5 14h3l-3 3.5h3"/></svg></button><span class="sep"></span><button data-n="now" aria-label="插入日期時間"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg></button><button data-n="plain" aria-label="清除格式"><svg viewBox="0 0 24 24"><path d="M5 5h14M12 5v14M8 19h8"/><path d="M4 4l16 16"/></svg></button></div><div id="nwrap"></div><div id="nfoot"></div></div>
 <div id="pdfdlg" hidden><div class="pdfbox"><div class="cp"><b>匯出 PDF</b><button id="pdfx" class="x" aria-label="關閉">✕</button></div><div class="sub" id="pdfinfo" style="margin:6px 0"></div><label id="pdflab"><input type="checkbox" id="pdfnote" checked> 含筆記（打字／手寫）</label><div class="acts"><button id="pdfgo">產生 PDF</button></div><div class="sub" id="pdfstat"></div><div class="acts" id="pdfout" hidden><button id="pdfshare">分享／存到檔案</button><button id="pdfdl">下載</button><button id="pdfopen">開啟</button></div><div class="sub">PDF 內含病人資料，請只存到安全的地方。檔案在這支裝置上產生，不會上傳。</div></div></div>
+<div id="selbar" hidden><div class="sbr"><b id="selcnt">已選 0 項</b><button id="selall" class="sbs">清除</button></div><div class="sbr"><input id="selq" placeholder="想問什麼？（選填）" enterkeyhint="done" autocomplete="off"><button id="selcopy">複製</button><button id="selx">取消</button></div></div>
 <div id="toast"></div>
 <script>(function webpackUniversalModuleDefinition(root, factory) {
 	if(typeof exports === 'object' && typeof module === 'object')
@@ -10331,6 +10361,9 @@ const CARD_CSS = `
 .hwc .kv{font-size:13px;margin:1px 0}
 .hwc .kv b{display:inline-block;min-width:4.5em;color:var(--tx2);font-weight:500;margin-right:6px}
 .hwc .empty{color:var(--tx2);font-size:13px}
+.hwc .cell[data-vz]{cursor:pointer;-webkit-tap-highlight-color:rgba(37,125,224,.18)}
+.hwc .cell .zh{font-size:10px;color:var(--s1);text-align:right;margin-top:1px}
+.hwc .sec{display:block}
 .hwc .allergy{border-left:3px solid var(--s2);padding:2px 8px;margin:2px 0;font-size:13px}
 `;
 
@@ -10404,16 +10437,116 @@ const rangeIn = (rows, i, fromMin) => {
   return a === b ? f1(a) : `${f1(a)}–${f1(b)}`;
 };
 
-function vitalCell(label, unit, rows, idxs, cls2) {
+function vitalCell(label, unit, rows, idxs, cls2, vz) {
   const main = lastOf(rows, idxs[0]);
   let big = main ? f1(main[idxs[0]]) : '—';
   if (idxs.length === 2) { const d = lastOf(rows, idxs[1]); big += '/' + (d ? f1(d[idxs[1]]) : '—'); }
   const series = idxs.map((i, k) => ({ cls: k === 0 ? 's1' : cls2 || 's2', pts: rows.map((r) => [r[0], r[i]]) }));
   const rng = idxs.map((i) => rangeIn(rows, i, -24 * 60)).join(' / ');
   const when = main ? fmtMin(0 + (card_ts_ref.v + main[0])) : '';
-  return `<div class="cell"><div class="l"><span>${cEsc(label)}</span><span>${cEsc(when.slice(6))}</span></div>` +
+  return `<div class="cell"${vz ? ` data-vz="${vz}" role="button" tabindex="0" aria-label="${cEsc(label)}，點一下看放大圖"` : ''}><div class="l"><span>${cEsc(label)}</span><span>${cEsc(when.slice(6))}</span></div>` +
     `<div class="v">${cEsc(big)}<span class="sub"> ${cEsc(unit)}</span></div>${sparkSvg(series, label + ' 趨勢')}` +
-    `<div class="r">24h 範圍 ${cEsc(rng)}${idxs.length === 2 ? '（收縮／舒張）' : ''}</div></div>`;
+    `<div class="r">24h 範圍 ${cEsc(rng)}${idxs.length === 2 ? '（收縮／舒張）' : ''}</div>${vz ? '<div class="zh">點一下放大</div>' : ''}</div>`;
+}
+/* ===== 生命徵象放大圖（點小圖開啟）：x 軸＝時間（每天 00:00 畫粗線並標日期，其餘每 3／6／12 小時一格），y 軸＝數值，兩軸都有標示；每個量測點都畫圓點，點不多時直接標數字 ===== */
+const VZ = {
+  t1: { label: '體溫', unit: '°C', src: 'tpr', idx: [1], names: ['體溫'] },
+  t23: { label: '血壓', unit: 'mmHg', src: 'tpr', idx: [2, 3], names: ['收縮壓', '舒張壓'] },
+  t4: { label: '心跳', unit: '次/分', src: 'tpr', idx: [4], names: ['心跳'] },
+  t5: { label: '呼吸', unit: '次/分', src: 'tpr', idx: [5], names: ['呼吸'] },
+  s1: { label: '血氧 SpO₂', unit: '%', src: 'spo2', idx: [1], names: ['SpO₂'] },
+};
+function niceTicks(lo, hi, want) {
+  let span = hi - lo;
+  if (span <= 0) { lo -= 1; hi += 1; span = 2; }
+  const raw = span / Math.max(2, want);
+  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((x) => x >= raw) || raw;
+  const a = Math.floor(lo / step) * step;
+  const b = Math.ceil(hi / step) * step;
+  const out = [];
+  for (let v = a; v <= b + step * 1e-6; v += step) out.push(Math.round(v * 1000) / 1000);
+  return out;
+}
+function vitalZoomSvg(card, key, narrow) {
+  const d = VZ[key];
+  if (!d) return '';
+  const rows = (card[d.src] || []).filter((r) => d.idx.some((i) => nf(r[i]) != null));
+  if (!rows.length) return '<div class="empty">沒有資料</div>';
+  const W = narrow ? 460 : 720; const H = narrow ? 480 : 440; // 手機（窄螢幕）縮小座標寬度，文字放大後才讀得到
+  const P = { l: 64, r: 16, t: 40, b: 70 };
+  const ts = card.ts;
+  const xmin = Math.min(...rows.map((r) => r[0]));
+  const xmax = Math.max(0, ...rows.map((r) => r[0]));
+  const lo0 = Math.min(...rows.flatMap((r) => d.idx.map((i) => nf(r[i])).filter((v) => v != null)));
+  const hi0 = Math.max(...rows.flatMap((r) => d.idx.map((i) => nf(r[i])).filter((v) => v != null)));
+  const pad = Math.max((hi0 - lo0) * 0.12, d.unit === '%' ? 1 : 0.5);
+  const yt = niceTicks(lo0 - pad, hi0 + pad, 6);
+  const ymin = yt[0]; const ymax = yt[yt.length - 1];
+  const x0 = xmin - (xmax - xmin) * 0.02 - 5;
+  const x1 = xmax + (xmax - xmin) * 0.02 + 5;
+  const xs = (m) => P.l + ((m - x0) / (x1 - x0)) * (W - P.l - P.r);
+  const ys = (v) => H - P.b - ((v - ymin) / (ymax - ymin)) * (H - P.t - P.b);
+  const cols = ['var(--s1)', 'var(--s2)'];
+  let g = '';
+  // y 軸格線與數字
+  for (const v of yt) g += `<line x1="${P.l}" x2="${W - P.r}" y1="${ys(v).toFixed(1)}" y2="${ys(v).toFixed(1)}" style="stroke:var(--ln);stroke-width:1"/><text x="${P.l - 8}" y="${(ys(v) + 5).toFixed(1)}" text-anchor="end" style="fill:var(--tx2);font-size:18px">${cEsc(f1(v))}</text>`;
+  // x 軸：每天 00:00 粗線＋日期，其餘依範圍 3／6／12 小時一格
+  const spanH = (x1 - x0) / 60;
+  const stepMin = (narrow ? (spanH <= 30 ? 6 : 12) : (spanH <= 30 ? 3 : spanH <= 56 ? 6 : 12)) * 60;
+  const tz = -new Date((ts + x0) * 60000).getTimezoneOffset(); // 刻度對齊「當地時間」的整點，每天 00:00 才會落在日期線上
+  const tStart = Math.ceil((ts + x0 + tz) / stepMin) * stepMin - tz;
+  for (let m = tStart; m <= ts + x1; m += stepMin) {
+    const x = xs(m - ts);
+    const dt = new Date(m * 60000);
+    const mid = dt.getHours() === 0 && dt.getMinutes() === 0;
+    g += `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${P.t - 6}" y2="${H - P.b}" style="stroke:var(--ln);stroke-width:${mid ? 2 : 1};${mid ? '' : 'stroke-dasharray:3 4;'}"/>`;
+    g += `<text x="${x.toFixed(1)}" y="${H - P.b + 24}" text-anchor="middle" style="fill:${mid ? 'var(--tx)' : 'var(--tx2)'};font-size:18px;${mid ? 'font-weight:700' : ''}">${mid ? cEsc(fmtDay(m)) : two(dt.getHours()) + ':00'}</text>`;
+  }
+  g += `<line x1="${P.l}" x2="${W - P.r}" y1="${H - P.b}" y2="${H - P.b}" style="stroke:var(--tx2);stroke-width:1.5"/><line x1="${P.l}" x2="${P.l}" y1="${P.t - 6}" y2="${H - P.b}" style="stroke:var(--tx2);stroke-width:1.5"/>`;
+  g += `<text x="${(P.l + W - P.r) / 2}" y="${H - 8}" text-anchor="middle" style="fill:var(--tx2);font-size:18px">${narrow ? '時間（粗線＝每天 00:00）' : '時間（粗線＝每天 00:00，標月/日；細線標小時）'}</text>`;
+  g += `<text transform="translate(18 ${(P.t + H - P.b) / 2}) rotate(-90)" text-anchor="middle" style="fill:var(--tx2);font-size:18px">${cEsc(d.label)}（${cEsc(d.unit)}）</text>`;
+  const labelPts = rows.length <= (narrow ? 14 : 28);
+  d.idx.forEach((i, k) => {
+    const c = cols[k] || cols[0];
+    const pts = rows.map((r) => [r[0], nf(r[i])]).filter((p) => p[1] != null);
+    const segs = [];
+    let cur = [];
+    let prev = null;
+    for (const p of pts) { if (prev && p[0] - prev[0] > 12 * 60) { segs.push(cur); cur = []; } cur.push(p); prev = p; } // 中間斷超過 12 小時不連線
+    if (cur.length) segs.push(cur);
+    for (const sg of segs) if (sg.length > 1) g += `<polyline fill="none" style="stroke:${c};stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round" points="${sg.map((p) => `${xs(p[0]).toFixed(1)},${ys(p[1]).toFixed(1)}`).join(' ')}"/>`;
+    for (const p of pts) {
+      g += `<circle cx="${xs(p[0]).toFixed(1)}" cy="${ys(p[1]).toFixed(1)}" r="4.5" style="fill:${c};stroke:var(--bg);stroke-width:1.5"/>`;
+      if (labelPts) g += `<text x="${xs(p[0]).toFixed(1)}" y="${(ys(p[1]) + (d.idx.length === 2 && k === 1 ? 22 : -10)).toFixed(1)}" text-anchor="middle" style="fill:var(--tx);font-size:15px;font-variant-numeric:tabular-nums">${cEsc(f1(p[1]))}</text>`;
+    }
+  });
+  if (d.idx.length === 2) d.names.forEach((nm, k) => { g += `<circle cx="${P.l + 10 + k * 110}" cy="16" r="6" style="fill:${cols[k]}"/><text x="${P.l + 22 + k * 110}" y="22" style="fill:var(--tx);font-size:18px">${cEsc(nm)}</text>`; });
+  const lastP = rows[rows.length - 1];
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${cEsc(d.label)}放大趨勢圖" style="width:100%;height:auto;max-height:78vh;display:block">${g}</svg><div class="sub" style="margin-top:4px">最近一筆：${cEsc(fmtMin(ts + lastP[0]))}　${d.idx.map((i) => cEsc(f1(nf(lastP[i])))).join(' / ')} ${cEsc(d.unit)}　·　共 ${rows.length} 筆</div>`;
+}
+/* 在 root 底下，點「.cell[data-vz]」就開放大圖（蓋滿畫面，點空白處或「關閉」關掉）。重複呼叫同一個 root 只會綁一次 */
+function bindVitalZoom(root, getCard) {
+  if (!root || root.__vz) return;
+  root.__vz = 1;
+  const open = (cell) => {
+    const card = getCard();
+    const key = cell && cell.getAttribute('data-vz');
+    if (!card || !key) return;
+    const d = VZ[key];
+    const dark = typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme:dark)').matches;
+    const ov = document.createElement('div');
+    ov.className = 'hwc' + (cell.closest && cell.closest('.hwc.d') ? ' d' : cell.closest && cell.closest('.hwc.l') ? ' l' : dark ? ' d' : '');
+    ov.style.cssText = 'position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:12px;font:15px/1.45 -apple-system,"PingFang TC","Noto Sans TC",sans-serif';
+    ov.innerHTML = `<style>${CARD_CSS}</style><div style="background:var(--bg);color:var(--tx);border-radius:14px;padding:10px 12px;width:min(100%,1000px);max-height:96vh;overflow:auto;box-shadow:0 8px 30px rgba(0,0,0,.5)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:16px">${cEsc(card.a)} · ${cEsc(d ? d.label : '')}（過去 3 天）</b><button type="button" class="vzx" style="font:inherit;border:1px solid var(--ln);background:var(--bg2);color:var(--tx);border-radius:10px;padding:6px 14px">關閉</button></div>${vitalZoomSvg(card, key, typeof innerWidth === 'number' && innerWidth < 600)}</div>`;
+    const close = () => { ov.remove(); document.removeEventListener('keydown', onKey, true); };
+    const onKey = (e) => { if (e.key === 'Escape') close(); };
+    ov.addEventListener('click', (e) => { if (e.target === ov || (e.target.closest && e.target.closest('.vzx'))) close(); });
+    document.addEventListener('keydown', onKey, true);
+    (document.body || document.documentElement).appendChild(ov);
+  };
+  root.addEventListener('click', (e) => { const c = e.target.closest && e.target.closest('.cell[data-vz]'); if (c && root.contains(c)) open(c); });
+  root.addEventListener('keydown', (e) => { if (e.key !== 'Enter' && e.key !== ' ') return; const c = e.target.closest && e.target.closest('.cell[data-vz]'); if (c) { e.preventDefault(); open(c); } });
 }
 const card_ts_ref = { v: 0 };
 /* 舊資料（整段壓成一行、用 " > " 分項）的補救排版；手機頁沒有 common.js，所以在這裡自帶一份 */
@@ -10439,133 +10572,181 @@ function reportHTML(t) {
   return out.join('\n').replace(/<\/table>\n/g, '</table>');
 }
 
-function renderCardHTML(card) {
+/* ===== 版面：區塊順序、顯示與否、主題色（手機／平板的「設定 → 面板」）；layout 沒給＝預設 ===== */
+const CARD_SECS = [['hw', '身高體重'], ['hn', '住院註記提示'], ['al', '過敏'], ['dx', '住院診斷'], ['ad_cc', '主訴（入院）'], ['ad_pi', '現在疾病（入院）'], ['ad_ph', '過去病史（入院）'], ['ad_im', '臆斷（入院）'], ['vit', '生命徵象'], ['lab', '檢驗'], ['med', '目前使用中藥品'], ['io', 'I/O、引流（NIS）'], ['ord', '檢查檢驗醫囑'], ['rd', '一般報告內文'], ['sg', '手術史'], ['dc', '出院病摘'], ['op', '門診紀錄'], ['nt', '病程紀錄'], ['er', '急診紀錄'], ['ex', '補充頁'], ['trt', '治療處置'], ['nur', '護理紀錄']];
+function normLayout(l) {
+  l = l || {};
+  const ids = CARD_SECS.map((x) => x[0]);
+  const order = (Array.isArray(l.order) ? l.order : []).filter((x, i, a) => ids.includes(x) && a.indexOf(x) === i);
+  for (const id of ids) if (!order.includes(id)) order.push(id); // 之後新增的區塊補在最後
+  return { order, hide: (Array.isArray(l.hide) ? l.hide : []).filter((x) => ids.includes(x)), theme: ['l', 'd'].includes(l.theme) ? l.theme : 'auto', accent: l.accent || 'blue', fs: ['s', 'l'].includes(l.fs) ? l.fs : 'm' };
+}
+
+function renderCardHTML(card, layout) {
   card_ts_ref.v = card.ts;
+  const lay = normLayout(layout);
   const h = [];
-  h.push(`<div class="hwc"><style>${CARD_CSS}</style>`);
+  const ACC = { blue: '#257de0', green: '#1e9e5a', purple: '#7a4fd6', orange: '#e07a1f', gray: '#6b7280' };
+  const sty = [lay.accent !== 'blue' && ACC[lay.accent] ? `--s1:${ACC[lay.accent]}` : '', lay.fs === 'l' ? 'zoom:1.15' : lay.fs === 's' ? 'zoom:.92' : ''].filter(Boolean).join(';');
+  h.push(`<div class="hwc${lay.theme === 'l' ? ' l' : lay.theme === 'd' ? ' d' : ''}"${sty ? ` style="${sty}"` : ''}><style>${CARD_CSS}</style>`);
+  const parts = {};
+  let cur = '_';
+  const S = (id) => { cur = id; };
+  const P = (x) => { (parts[cur] = parts[cur] || []).push(x); };
   h.push(`<div class="hd"><span class="bed">${cEsc(card.a)}</span><span class="sub">資料擷取於 ${cEsc(fmtMin(card.ts))}</span></div>`);
 
   h.push('<div class="leg"><i style="color:var(--hi)">紅字</i>＝偏高　<i style="color:var(--lo)">綠字</i>＝偏低　<span class="tag">新</span>底色＝近 24 小時內開立／開始，或醫囑執行中</div>');
-  if (card.hw) h.push(`<div class="sub" style="margin:4px 0">${cEsc([card.hw[0] != null && '身高 ' + card.hw[0] + ' cm', card.hw[1] != null && '體重 ' + card.hw[1] + ' kg', card.hw[2] != null && 'BMI ' + card.hw[2], card.hw[3] != null && 'BSA ' + card.hw[3]].filter(Boolean).join(' · '))}（${cEsc(card.hw[4] || '')}）</div>`);
-  if (card.hn) h.push('<h2>住院註記提示</h2><div class="pre" style="padding-left:0">' + cEsc(card.hn) + '</div>');
+S('hw');
+  if (card.hw) P(`<div class="sub" style="margin:4px 0">${cEsc([card.hw[0] != null && '身高 ' + card.hw[0] + ' cm', card.hw[1] != null && '體重 ' + card.hw[1] + ' kg', card.hw[2] != null && 'BMI ' + card.hw[2], card.hw[3] != null && 'BSA ' + card.hw[3]].filter(Boolean).join(' · '))}（${cEsc(card.hw[4] || '')}）</div>`);
+S('hn');
+  if (card.hn) P('<h2>住院註記提示</h2><div class="pre" style="padding-left:0">' + cEsc(card.hn) + '</div>');
+S('al');
   if (card.al && card.al.length) {
-    h.push('<h2>過敏</h2>' + card.al.map((a) => `<div class="allergy">${cEsc(a)}</div>`).join(''));
+    P('<h2>過敏</h2>' + card.al.map((a) => `<div class="allergy">${cEsc(a)}</div>`).join(''));
   }
-  if (card.dx && card.dx.length) h.push('<h2>住院診斷</h2>' + card.dx.map((d) => `<div style="font-size:13px">${cEsc(d)}</div>`).join(''));
+S('dx');
+  if (card.dx && card.dx.length) P('<h2>住院診斷</h2>' + card.dx.map((d) => `<div style="font-size:13px">${cEsc(d)}</div>`).join(''));
 
+  // 住院病摘（入院紀錄）：主訴／現在疾病／過去病史／臆斷 分開，長的收起來點開看
+  if (card.ad) {
+    const adGet = (k) => ((card.ad.s || []).find((x) => x[0] === k) || [])[1] || '';
+    const adHead = [card.ad.d && '入院 ' + card.ad.d, card.ad.dp].filter(Boolean).join(' · ');
+    const adDet = (title, txt, note) => `<h2>${cEsc(title)}${adHead && title === '主訴（入院）' ? `<span class="sub" style="font-weight:400"> · ${cEsc(adHead)}</span>` : ''}</h2><details><summary>點開看（${txt.length} 字）${note ? cEsc(note) : ''}</summary><div class="pre" style="padding-left:0">${cEsc(txt)}</div></details>`;
+    S('ad_cc'); if (adGet('主訴')) P(`<h2>主訴（入院）${adHead ? `<span class="sub" style="font-weight:400"> · ${cEsc(adHead)}</span>` : ''}</h2><div class="pre" style="padding-left:0">${cEsc(adGet('主訴'))}</div>`);
+    S('ad_pi'); if (adGet('現在疾病')) P(adDet('現在疾病（入院）', adGet('現在疾病')));
+    S('ad_ph'); if (adGet('過去病史')) P(adDet('過去病史（入院）', adGet('過去病史')));
+    S('ad_im'); if (adGet('臆斷')) P(adDet('臆斷（入院；已略過與過去病史重複的行）', adGet('臆斷')));
+    else if (card.ad.same) P('<h2>臆斷（入院）</h2><div class="empty">與過去病史相同，已省略</div>');
+  }
+
+S('vit');
   // 生命徵象
-  h.push('<h2>生命徵象（過去 3 天）</h2>');
+  P('<h2>生命徵象（過去 3 天）</h2>');
   const t = card.tpr || [];
   const s = card.spo2 || [];
-  if (!t.length && !s.length) h.push('<div class="empty">尚未擷取</div>');
+  if (!t.length && !s.length) P('<div class="empty">尚未擷取</div>');
   else {
-    h.push('<div class="vit">');
+    P('<div class="vit">');
     if (t.length) {
-      h.push(vitalCell('體溫', '°C', t, [1]));
-      h.push(vitalCell('血壓', 'mmHg', t, [2, 3]));
-      h.push(vitalCell('心跳', '/min', t, [4]));
-      h.push(vitalCell('呼吸', '/min', t, [5]));
+      P(vitalCell('體溫', '°C', t, [1], null, 't1'));
+      P(vitalCell('血壓', 'mmHg', t, [2, 3], null, 't23'));
+      P(vitalCell('心跳', '/min', t, [4], null, 't4'));
+      P(vitalCell('呼吸', '/min', t, [5], null, 't5'));
     }
     if (s.length) {
-      h.push(vitalCell('SpO₂', '%', s, [1]));
+      P(vitalCell('SpO₂', '%', s, [1], null, 's1'));
     }
-    h.push('</div>');
-    if (card.o2) h.push(`<div class="sub" style="margin-top:4px">最近給氧／裝置：${cEsc(card.o2)}</div>`);
+    P('</div>');
+    if (card.o2) P(`<div class="sub" style="margin-top:4px">最近給氧／裝置：${cEsc(card.o2)}</div>`);
   }
 
+S('lab');
   // 檢驗
-  h.push('<h2>檢驗（最近幾次，右邊最新）</h2>');
-  if (!card.labs || !card.labs.length) h.push('<div class="empty">尚未擷取</div>');
+  P('<h2>檢驗（最近幾次，右邊最新）</h2>');
+  if (!card.labs || !card.labs.length) P('<div class="empty">尚未擷取</div>');
   else {
     for (const tb of card.labs) {
-      h.push(`<div class="sub" style="margin:6px 0 2px">${cEsc(tb.n)}</div><table><tr><th></th>${tb.d.map((d) => `<th>${cEsc(fmtDay(d))}</th>`).join('')}</tr>`);
+      P(`<div class="sub" style="margin:6px 0 2px">${cEsc(tb.n)}</div><table><tr><th></th>${tb.d.map((d) => `<th>${cEsc(fmtDay(d))}</th>`).join('')}</tr>`);
       for (const r of tb.r) {
         const fl = r[3] || '';
-        h.push(`<tr><td>${cEsc(r[0])}</td>${r[1].map((v, i) => {
+        P(`<tr><td>${cEsc(r[0])}</td>${r[1].map((v, i) => {
           const f = fl[i] || '.';
           const cls = (i === r[1].length - 1 ? 'last ' : '') + (f === 'H' ? 'hi' : f === 'L' ? 'lo' : f === '!' ? 'ab' : '');
           return `<td class="${cls.trim()}">${cEsc(v == null ? '' : v)}${i === r[1].length - 1 ? cEsc(r[2] || '') : ''}</td>`;
         }).join('')}</tr>`);
       }
-      h.push('</table>');
+      P('</table>');
     }
   }
 
+S('med');
   // 藥物
-  h.push('<h2>目前使用中藥品</h2>');
-  if (!card.meds) h.push('<div class="empty">尚未擷取</div>');
-  else if (!card.meds.length) h.push('<div class="empty">沒有使用中的藥品</div>');
+  P('<h2>目前使用中藥品</h2>');
+  if (!card.meds) P('<div class="empty">尚未擷取</div>');
+  else if (!card.meds.length) P('<div class="empty">沒有使用中的藥品</div>');
   else {
     const ab = card.meds.filter((m) => m[5]);
     const other = card.meds.filter((m) => !m[5]);
     if (ab.length) {
-      h.push('<div class="sub">抗生素（依藥名比對，可能漏列）</div>');
-      for (const m of ab) h.push(`<div class="med${m[6] ? ' new' : ''}"><span class="n">${m[6] ? '<span class="tag">新</span>' : ''}${cEsc(m[0])}<span class="chip">第 ${cEsc(m[4] || '?')} 天</span></span><span class="d">${cEsc([m[1], m[2], m[3]].filter(Boolean).join(' '))}</span></div>`);
+      P('<div class="sub">抗生素（依藥名比對，可能漏列）</div>');
+      for (const m of ab) P(`<div class="med${m[6] ? ' new' : ''}"><span class="n">${m[6] ? '<span class="tag">新</span>' : ''}${cEsc(m[0])}<span class="chip">第 ${cEsc(m[4] || '?')} 天</span></span><span class="d">${cEsc([m[1], m[2], m[3]].filter(Boolean).join(' '))}</span></div>`);
     }
     if (other.length) {
-      h.push(`<div class="sub" style="margin-top:6px">其他（${other.length}，D＝已用天數；「新」＝開始日是今天或昨天）</div>`);
-      for (const m of other) h.push(`<div class="med${m[6] ? ' new' : ''}"><span class="n">${m[6] ? '<span class="tag">新</span>' : ''}${cEsc(m[0])}</span><span class="d">${cEsc([m[1], m[2], m[3]].filter(Boolean).join(' '))}${m[4] ? ' · D' + cEsc(m[4]) : ''}</span></div>`);
+      P(`<div class="sub" style="margin-top:6px">其他（${other.length}，D＝已用天數；「新」＝開始日是今天或昨天）</div>`);
+      for (const m of other) P(`<div class="med${m[6] ? ' new' : ''}"><span class="n">${m[6] ? '<span class="tag">新</span>' : ''}${cEsc(m[0])}</span><span class="d">${cEsc([m[1], m[2], m[3]].filter(Boolean).join(' '))}${m[4] ? ' · D' + cEsc(m[4]) : ''}</span></div>`);
     }
   }
 
+S('io');
   // I/O
-  h.push('<h2>I/O、引流、體重（NIS）</h2>');
-  if (!card.nis || !card.nis.r.length) h.push('<div class="empty">沒有資料</div>');
+  P('<h2>I/O、引流、體重（NIS）</h2>');
+  if (!card.nis || !card.nis.r.length) P('<div class="empty">沒有資料</div>');
   else {
-    h.push(`<div class="sub" style="margin-bottom:3px">引流明細：<b style="color:var(--tx)">${card.nis.dr ? '見下表' : '無'}</b></div>`);
-    h.push(`<table><tr><th></th>${card.nis.d.map((d) => `<th>${cEsc(d)}</th>`).join('')}</tr>`);
-    for (const r of card.nis.r) h.push(`<tr><td>${cEsc(r[0])}</td>${r[1].map((v, i) => `<td class="${i === r[1].length - 1 ? 'last' : ''}">${cEsc(v)}</td>`).join('')}</tr>`);
-    h.push('</table>');
+    P(`<div class="sub" style="margin-bottom:3px">引流明細：<b style="color:var(--tx)">${card.nis.dr ? '見下表' : '無'}</b></div>`);
+    P(`<table><tr><th></th>${card.nis.d.map((d) => `<th>${cEsc(d)}</th>`).join('')}</tr>`);
+    for (const r of card.nis.r) P(`<tr><td>${cEsc(r[0])}</td>${r[1].map((v, i) => `<td class="${i === r[1].length - 1 ? 'last' : ''}">${cEsc(v)}</td>`).join('')}</tr>`);
+    P('</table>');
   }
 
+S('ord');
   // 待查
-  h.push('<h2>檢查檢驗醫囑（底色＝執行中）</h2>');
+  P('<h2>檢查檢驗醫囑（底色＝執行中）</h2>');
   if (card.ord && card.ord.length) {
-    h.push('<table>' + card.ord.map((o) => `<tr class="${o[3] ? 'new' : ''}"><td class="nw">${cEsc(o[0])}</td><td style="text-align:left">${o[3] ? '<span class="tag">新</span>' : ''}${cEsc(o[1])}</td><td class="nw">${cEsc(o[2])}</td></tr>`).join('') + '</table>');
+    P('<table>' + card.ord.map((o) => `<tr class="${o[3] ? 'new' : ''}"><td class="nw">${cEsc(o[0])}</td><td style="text-align:left">${o[3] ? '<span class="tag">新</span>' : ''}${cEsc(o[1])}</td><td class="nw">${cEsc(o[2])}</td></tr>`).join('') + '</table>');
   }
-  if (!(card.ord && card.ord.length)) h.push('<div class="empty">沒有資料</div>');
+  if (!(card.ord && card.ord.length)) P('<div class="empty">沒有資料</div>');
 
   // 一般報告內文、手術紀錄、補充頁
+S('rd');
   if (card.rd && card.rd.length) {
-    h.push('<h2>一般報告內文（點開看）</h2>' + card.rd.map((r) => `<details><summary>${cEsc(r[0])} ${cEsc(r[1])}</summary><div class="pre">${reportHTML(r[2])}</div></details>`).join(''));
+    P('<h2>一般報告內文（點開看）</h2>' + card.rd.map((r) => `<details><summary>${cEsc(r[0])} ${cEsc(r[1])}</summary><div class="pre">${reportHTML(r[2])}</div></details>`).join(''));
   }
+S('sg');
   if (Array.isArray(card.sg) && card.sg.length) {
-    h.push('<h2>手術史（點開看內容）</h2>' + card.sg.map((o) => {
+    P('<h2>手術史（點開看內容）</h2>' + card.sg.map((o) => {
       const rows = [['術前診斷', o.pre], ['術後診斷', o.post], ['麻醉方式', o.an], ['手術名稱', (o.nm || []).join('；')], ['ICD10', (o.ic || []).join('；')], ['人工關節', (o.jt || []).join('；')]].filter((r) => r[1]);
       const kv = rows.map((r) => `<div class="kv"><b>${cEsc(r[0])}</b>${cEsc(r[1])}</div>`).join('');
       const body = kv + (o.f ? `<div class="sub" style="margin-top:6px">手術發現暨程序</div><div class="pre" style="padding-left:0">${cEsc(o.f)}</div>` : '') || '<div class="empty">沒有內文</div>';
       return `<details><summary>${cEsc(o.d)} ${cEsc(o.n)}${o.s ? `<span class="sub"> · 主刀 ${cEsc(o.s)}</span>` : ''}</summary><div style="padding:4px 0 6px 10px">${body}</div></details>`;
     }).join(''));
-  } else if (typeof card.sg === 'string' && card.sg) h.push(`<h2>手術紀錄</h2><div class="pre" style="padding-left:0">${cEsc(card.sg)}</div>`);
+  } else if (typeof card.sg === 'string' && card.sg) P(`<h2>手術紀錄</h2><div class="pre" style="padding-left:0">${cEsc(card.sg)}</div>`);
   const blk = (t, body, sum) => `<details><summary>${cEsc(sum)}</summary><div style="padding:4px 0 6px 10px">${body}</div></details>`;
   const secs = (arr) => arr.map((x) => `<div class="sub" style="margin-top:6px">${cEsc(x[0])}</div><div class="pre" style="padding-left:0">${cEsc(x[1])}</div>`).join('');
-  if (card.dc) h.push('<h2>出院病摘（' + ((card.dc.x || []).length ? '最近 ' + (card.dc.x.length + 1) + ' 次' : '最近一次') + '，點開看）</h2>' + blk('', secs(card.dc.s) || '<div class="empty">沒有內文</div>', `${card.dc.d || ''}${card.dc.n ? ` · 住院 ${card.dc.n} 天` : ''}${card.dc.dp ? ` · ${card.dc.dp}` : ''}`) + (card.dc.x || []).map((y) => blk('', secs(y[1]) || '<div class="empty">沒有內文</div>', '更早：' + y[0])).join(''));
+S('dc');
+  if (card.dc) P('<h2>出院病摘（' + ((card.dc.x || []).length ? '最近 ' + (card.dc.x.length + 1) + ' 次' : '最近一次') + '，點開看）</h2>' + blk('', secs(card.dc.s) || '<div class="empty">沒有內文</div>', `${card.dc.d || ''}${card.dc.n ? ` · 住院 ${card.dc.n} 天` : ''}${card.dc.dp ? ` · ${card.dc.dp}` : ''}`) + (card.dc.x || []).map((y) => blk('', secs(y[1]) || '<div class="empty">沒有內文</div>', '更早：' + y[0])).join(''));
+S('op');
   if (card.op) {
     const o = card.op;
     const meds = (o.m || []).length ? '<div class="sub" style="margin-top:6px">門診用藥</div>' + o.m.map((m) => `<div class="med"><span class="n">${cEsc(m[0])}</span><span class="d">${cEsc([m[1], m[2], m[3] && m[3] + '天', m[4]].filter(Boolean).join(' · '))}</span></div>`).join('') : '';
     const ord = (o.o || []).length ? `<div class="sub" style="margin-top:6px">門診醫囑</div><div>${cEsc(o.o.join('、'))}</div>` : '';
     const hist = (o.h || []).length ? '<div class="sub">近一年門診（科別 · 次數 · 最近）</div>' + o.h.map((x) => `<div class="med"><span class="n">${cEsc(x[0])}</span><span class="d">${cEsc(x[1] + ' 次 · ' + x[2])}</span></div>`).join('') : '';
     const oth = (o.x || []).map((y) => blk('', (y[1] ? `<div class="sub">${cEsc(y[1])}</div>` : '') + secs(y[2] || []) + ((y[3] || []).length ? `<div class="sub" style="margin-top:6px">醫囑</div><div>${cEsc(y[3].join('、'))}</div>` : ''), '各科最新：' + y[0])).join('');
-    h.push('<h2>門診紀錄（最近一次，點開看）</h2>' + hist + oth + blk('', (o.v ? `<div class="sub">${cEsc(o.v)}</div>` : '') + secs(o.s || []) + meds + ord, `${o.d || ''}${o.dp ? ' ' + o.dp : ''}`));
+    P('<h2>門診紀錄（最近一次，點開看）</h2>' + hist + oth + blk('', (o.v ? `<div class="sub">${cEsc(o.v)}</div>` : '') + secs(o.s || []) + meds + ord, `${o.d || ''}${o.dp ? ' ' + o.dp : ''}`));
   }
-  if (card.nt) h.push('<h2>病程紀錄（最新一篇，點開看）</h2>' + blk('', secs(card.nt.s || []), `${card.nt.d || ''}${card.nt.n > 1 ? ` · 共 ${card.nt.n} 篇（其餘在資料包）` : ''}`));
-  if (card.er) h.push('<h2>急診紀錄（最近一次，點開看）</h2>' + blk('', secs(card.er.s || []) + (card.er.x ? `<div class="sub" style="margin-top:6px">理學檢查</div><div class="pre" style="padding-left:0">${cEsc(card.er.x)}</div>` : ''), card.er.d || '急診'));
+S('nt');
+  if (card.nt) P(`<h2>病程紀錄（${(card.nt.x || []).length ? `共 ${card.nt.x.length + 1} 篇，新到舊` : '最新一篇'}，點開看）</h2>` + blk('', secs(card.nt.s || []), `${card.nt.d || ''}${!(card.nt.x || []).length && card.nt.n > 1 ? ` · 共 ${card.nt.n} 篇（其餘在資料包）` : ''}`) + (card.nt.x || []).map((y) => blk('', secs(y[1] || []), y[0])).join(''));
+S('er');
+  if (card.er) P('<h2>急診紀錄（最近一次，點開看）</h2>' + blk('', secs(card.er.s || []) + (card.er.x ? `<div class="sub" style="margin-top:6px">理學檢查</div><div class="pre" style="padding-left:0">${cEsc(card.er.x)}</div>` : ''), card.er.d || '急診'));
+S('ex');
   if (card.ex && card.ex.length) {
-    h.push('<h2>補充頁</h2>' + card.ex.map((r) => `<details><summary>${cEsc(r[0])}</summary><div class="pre">${cEsc(r[1])}</div></details>`).join(''));
+    P('<h2>補充頁</h2>' + card.ex.map((r) => `<details><summary>${cEsc(r[0])}</summary><div class="pre">${cEsc(r[1])}</div></details>`).join(''));
   }
 
+S('trt');
   // 處置
-  if (card.trt && card.trt.length) h.push('<h2>治療處置（開立時間）</h2>' + card.trt.map((x) => {
+  if (card.trt && card.trt.length) P('<h2>治療處置（開立時間）</h2>' + card.trt.map((x) => {
     const nw = x[2] != null && x[2] >= -24 * 60;
     return `<div class="med${nw ? ' new' : ''}"><span class="n">${nw ? '<span class="tag">新</span>' : ''}${cEsc(x[0])}${x[3] ? ` <span class="sub" style="overflow-wrap:anywhere">${cEsc(x[3])}</span>` : ''}</span><span class="d">${[x[2] != null ? cEsc(fmtMin(card.ts + x[2])) : '', cEsc(x[1])].filter(Boolean).join(' · ')}</span></div>`;
   }).join(''));
 
+S('nur');
   // 護理紀錄
-  h.push('<h2>護理紀錄（過去 24 小時）</h2>');
-  if (!card.nur) h.push('<div class="empty">尚未擷取</div>');
-  else if (!card.nur.length) h.push('<div class="empty">過去 24 小時沒有護理紀錄</div>');
-  else h.push('<div class="tl">' + card.nur.map((e) => `<div class="ev"><b>${cEsc(e[0] != null ? fmtMin(card.ts + e[0]) : '')}</b>${cEsc(e[1])}</div>`).join('') + '</div>');
+  P('<h2>護理紀錄（過去 24 小時）</h2>');
+  if (!card.nur) P('<div class="empty">尚未擷取</div>');
+  else if (!card.nur.length) P('<div class="empty">過去 24 小時沒有護理紀錄</div>');
+  else P('<div class="tl">' + card.nur.map((e) => `<div class="ev"><b>${cEsc(e[0] != null ? fmtMin(card.ts + e[0]) : '')}</b>${cEsc(e[1])}</div>`).join('') + '</div>');
 
+  for (const id of lay.order) if (!lay.hide.includes(id) && parts[id]) h.push(`<div class="sec" data-sec="${id}">${parts[id].join('')}</div>`);
   h.push('</div>');
   return h.join('');
 }
@@ -10844,15 +11025,21 @@ function render() {
   const box = $('#card');
   if (curAlias && state.cards[curAlias]) {
     const v = state.cards[curAlias];
-    box.innerHTML = renderCardHTML(v.card) + delHTML();
+    const sig = [curAlias, v.card.ts, v.upd, !!(cloud && cloud.p), JSON.stringify(layout)].join('|');
+    if (box.dataset.sig !== sig || box.hidden) { // 內容沒變就不重畫（保留展開的「點開看」與選取狀態）
+      selExit();
+      box.innerHTML = renderCardHTML(v.card, layout) + delHTML();
+      box.dataset.sig = sig;
+      selPrepare();
+    }
+    bindVitalZoom(box, () => (state.cards[curAlias] || {}).card); // 點生命徵象小圖 → 放大圖（座標軸有標示）
     box.hidden = false;
-  } else { box.innerHTML = ''; box.hidden = true; }
-  $('#btnpdf').hidden = !(curAlias && state.cards[curAlias]);
+  } else { selExit(); box.innerHTML = ''; box.dataset.sig = ''; box.hidden = true; }
+  const bp = $('#btnpdf'); if (bp) bp.disabled = !(curAlias && state.cards[curAlias]);
   inkSync();
 }
 function delHTML() {
-  return `<div class="hwc"><div class="acts"><button id="ndel" class="danger">刪除這位病人${cloud && cloud.p ? '（含雲端）' : ''}</button></div>
-    <div class="sub">不會自動清除：卡片與筆記（打字＋手寫，同一張紙）都會一直留著，直到你按上面的「刪除這位病人」（筆記有設定雲端同步才會加密同步，否則只存在這支裝置）。<b>同一床換了新病人時，請先刪除舊病人</b>，避免舊筆記跟到新病人。</div></div>`;
+  return `<div class="hwc"><div class="acts"><button id="ndel" class="danger">刪除這位病人${cloud && cloud.p ? '（含雲端）' : ''}</button></div></div>`;
 }
 
 /* ---------- 手寫板（Apple Pencil／手指／滑鼠）：筆跡存成向量，只存在這支裝置 ----------
@@ -11372,12 +11559,9 @@ function loadCloud() {
 function saveCloud() { try { localStorage.setItem(LSC, JSON.stringify(cloud)); } catch (e) { toast('儲存設定失敗（無痕模式？）'); } }
 function renderCloudUi() {
   const ready = !!(cloud && cloud.p);
-  $('#btnsync').hidden = !ready;
   $('#cpsync').hidden = !ready;
-  $('#cloudoff').hidden = !cloud;
   $('#cloudpw').hidden = !(cloud && !cloud.p);
-  const bc = $('#btncloud');
-  bc.className = 'cloudbtn' + (ready ? ' ok' : cloud ? ' pw' : '');
+  $('#btnset').className = ready ? 'ok' : cloud ? 'pw' : ''; // 設定鈕右上角的小圓點：綠＝已連線、橘＝還沒輸入密碼
   $('#cpstat').textContent = ready ? '已連線：可按「立即同步」下載電腦傳來的卡片' + (lastSync ? '（上次同步 ' + new Date(lastSync).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' }) + '）' : '') : cloud ? '已收到窗口設定，還差密碼' : '尚未設定：在電腦的「傳送」選 Google Sheet 雲端，顯示設定 QR 後按下方掃描';
   let info = '';
   if (cloud) {
@@ -11392,7 +11576,7 @@ function applyCloud(c) {
   cloud = { u: c.u, t: c.t, p: same ? cloud.p : '' };
   cloudKeysP = null;
   saveCloud(); renderCloudUi();
-  if (cloud.p) { toast('設定已更新，正在同步…'); syncNow(true); } else { toast('已收到窗口設定，請輸入密碼'); $('#cloudpanel').hidden = false; const i = $('#pwin'); if (i) i.focus(); }
+  if (cloud.p) { toast('設定已更新，正在同步…'); syncNow(true); } else { toast('已收到窗口設定，請輸入密碼'); openSettings('cloud'); const i = $('#pwin'); if (i) i.focus(); }
 }
 async function submitPass() {
   const v = $('#pwin').value;
@@ -11883,7 +12067,7 @@ async function pdfBuild(withNotes, say) {
   const host = document.createElement('div'); host.id = 'pdfsrc';
   host.style.cssText = `position:absolute;left:-20000px;top:0;width:${PDF_W}px;padding:6px 12px 14px;background:#fff;color:#191919;font:15px/1.45 -apple-system,"PingFang TC","Noto Sans TC",sans-serif`;
   const now = new Date();
-  host.innerHTML = `<div class="pdfhead"><b>查房卡 · ${cEsc(alias)}</b><span>資料時間 ${cEsc(fmtMin(v.card.ts))} · 匯出 ${now.getFullYear()}/${now.getMonth() + 1}/${now.getDate()} ${pad2(now.getHours())}:${pad2(now.getMinutes())}</span></div>` + renderCardHTML(v.card);
+  host.innerHTML = `<div class="pdfhead"><b>查房卡 · ${cEsc(alias)}</b><span>資料時間 ${cEsc(fmtMin(v.card.ts))} · 匯出 ${now.getFullYear()}/${now.getMonth() + 1}/${now.getDate()} ${pad2(now.getHours())}:${pad2(now.getMinutes())}</span></div>` + renderCardHTML(v.card, { order: layout.order, hide: layout.hide });
   const hw = host.querySelector('.hwc'); if (hw) { hw.classList.remove('d'); hw.classList.add('l'); hw.style.background = '#fff'; }
   host.querySelectorAll('details').forEach((d) => { // 展開所有「點開看」的內容
     const box = document.createElement('div'); box.className = 'dtl';
@@ -11937,7 +12121,7 @@ function pdfOpen() {
   $('#pdfgo').disabled = false;
   $('#pdfdlg').hidden = false;
 }
-$('#btnpdf').onclick = pdfOpen;
+$('#panepanel').addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('#btnpdf'); if (b && !b.disabled) { closeSettings(); pdfOpen(); } });
 $('#pdfx').onclick = () => { if (pdfBusy) return; $('#pdfdlg').hidden = true; pdfReset(); };
 $('#pdfgo').onclick = async () => {
   if (pdfBusy) return; pdfBusy = true; pdfReset(); $('#pdfgo').disabled = true;
@@ -11958,9 +12142,11 @@ $('#pdfopen').onclick = () => { window.open(pdfUrl, '_blank'); };
 
 $('#btnscan').onclick = startScan;
 $('#stop').onclick = stopScan;
-$('#btnsync').onclick = () => syncNow(true);
+$('#btnsync').onclick = () => { if (cloud && cloud.p) syncNow(true); else { toast(cloud ? '先輸入密碼' : '先設定雲端同步'); openSettings('cloud'); } };
 $('#cpsync').onclick = () => syncNow(true);
-$('#btncloud').onclick = () => { const p = $('#cloudpanel'); p.hidden = !p.hidden; if (!p.hidden) { renderCloudUi(); if (cloud && !cloud.p) $('#pwin').focus(); } };
+$('#btnset').onclick = () => { if (!$('#setpanel').hidden) closeSettings(); else openSettings(); };
+$('#tabpanel').onclick = () => openSettings('panel');
+$('#tabcloud').onclick = () => openSettings('cloud');
 /* 電話簿：只輸入密碼，就查回窗口網址（和電腦端設定的是同一組密碼） */
 const dirUrlV = () => String(localStorage.getItem('hwv:dirurl') || DIR_URL_DEFAULT || '').trim();
 $('#dirurl').hidden = !!DIR_URL_DEFAULT;
@@ -11984,18 +12170,196 @@ async function dirGo() {
 }
 $('#dgo').onclick = dirGo;
 $('#dpw').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); dirGo(); } });
-$('#cpx').onclick = () => { $('#cloudpanel').hidden = true; };
-$('#cpscan').onclick = () => { $('#cloudpanel').hidden = true; startScan(); };
+$('#cpx').onclick = closeSettings;
+$('#cpscan').onclick = () => { closeSettings(); startScan(); };
 $('#pwok').onclick = submitPass;
 $('#pwin').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submitPass(); } });
-$('#cloudoff').onclick = () => { if (confirm('取消雲端同步？（這支手機上已有的卡片與筆記不受影響）')) { cloud = null; cloudKeysP = null; try { localStorage.removeItem(LSC); } catch (e) { /* 略 */ } renderCloudUi(); toast('已取消雲端同步'); } };
-$('#clearall').onclick = () => { if (confirm('清除這支手機上所有病人卡片和手寫' + (cloud && cloud.p ? '（雲端的也一併刪除）' : '') + '？')) dropPatients(Object.keys(state.cards)); };
 $('#pick').onchange = (e) => { curAlias = e.target.value; save(); render(); scrollTo(0, 0); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) { stopScan(); } else { render(); if (cloud && cloud.p && Date.now() - lastSync > 20000) syncNow(false); } });
 window.addEventListener('pagehide', stopScan);
 setInterval(() => { if (!scanning && !ink.drawing && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) render(); }, 60000);
+/* ---------- 設定：面板（查房卡版面）與雲端 ---------- */
+const LSL = 'hwv:layout';
+function loadLayoutLS() { try { return JSON.parse(localStorage.getItem(LSL) || 'null') || {}; } catch (e) { return {}; } }
+let layout = normLayout(loadLayoutLS());
+function saveLayout() { try { localStorage.setItem(LSL, JSON.stringify(layout)); } catch (e) { toast('儲存設定失敗（無痕模式？）'); } }
+const ACCENTS = [['blue', '#257de0', '藍'], ['green', '#1e9e5a', '綠'], ['purple', '#7a4fd6', '紫'], ['orange', '#e07a1f', '橘'], ['gray', '#6b7280', '灰']];
+function applyPageTheme() { // 主題與強調色同時套到整頁（卡片自己的版面由 renderCardHTML 處理）
+  const r = document.documentElement;
+  if (layout.theme === 'auto') r.removeAttribute('data-th'); else r.setAttribute('data-th', layout.theme);
+  const a = ACCENTS.find((x) => x[0] === layout.accent);
+  if (a && a[0] !== 'blue') { r.style.setProperty('--s1', a[1]); r.style.setProperty('--btn', a[1]); } else { r.style.removeProperty('--s1'); r.style.removeProperty('--btn'); }
+}
+function renderSetPanel() {
+  const L = layout;
+  const seg = (k, opts) => opts.map((o) => `<button data-set="${k}:${o[0]}" class="${L[k] === o[0] ? 'on' : ''}">${o[1]}</button>`).join('');
+  const name = Object.fromEntries(CARD_SECS);
+  $('#panepanel').innerHTML = `<div class="setrow"><b>主題</b>${seg('theme', [['auto', '跟隨系統'], ['l', '淺色'], ['d', '深色']])}</div>
+<div class="setrow"><b>強調色</b>${ACCENTS.map((a) => `<button class="sw ${L.accent === a[0] ? 'on' : ''}" data-set="accent:${a[0]}" style="background:${a[1]}" aria-label="${a[2]}"></button>`).join('')}</div>
+<div class="setrow"><b>字級</b>${seg('fs', [['s', '小'], ['m', '中'], ['l', '大']])}</div>
+<div class="sub" style="margin:10px 0 2px">查房卡的區塊：勾選＝顯示；▲▼＝調整順序（沒資料的區塊本來就不會出現）</div>
+${L.order.map((id, i) => `<div class="secl${L.hide.includes(id) ? ' off' : ''}"><label><input type="checkbox" data-vis="${id}" ${L.hide.includes(id) ? '' : 'checked'}><span>${cEsc(name[id])}</span></label><button data-mv="${id}:-1" ${i === 0 ? 'disabled' : ''} aria-label="上移">▲</button><button data-mv="${id}:1" ${i === L.order.length - 1 ? 'disabled' : ''} aria-label="下移">▼</button></div>`).join('')}
+<div class="acts" style="margin-top:10px"><button id="layreset">還原預設</button><button id="btnpdf">匯出 PDF（目前病人）</button></div>`;
+  const bp = $('#btnpdf'); if (bp) bp.disabled = !(curAlias && state.cards[curAlias]);
+}
+function layoutChanged() { saveLayout(); applyPageTheme(); renderSetPanel(); render(); }
+$('#panepanel').addEventListener('click', (e) => {
+  const t = e.target.closest && e.target.closest('[data-set],[data-mv],#layreset');
+  if (!t) return;
+  if (t.id === 'layreset') { layout = normLayout({}); layoutChanged(); return; }
+  if (t.dataset.set) { const [k, v] = t.dataset.set.split(':'); layout[k] = v; layout = normLayout(layout); layoutChanged(); return; }
+  if (t.dataset.mv) {
+    const [id, d] = t.dataset.mv.split(':'); const i = layout.order.indexOf(id); const j = i + Number(d);
+    if (i < 0 || j < 0 || j >= layout.order.length) return;
+    layout.order.splice(j, 0, layout.order.splice(i, 1)[0]); layoutChanged();
+  }
+});
+$('#panepanel').addEventListener('change', (e) => {
+  const id = e.target && e.target.dataset && e.target.dataset.vis; if (!id) return;
+  layout.hide = e.target.checked ? layout.hide.filter((x) => x !== id) : layout.hide.concat(id); layoutChanged();
+});
+function openSettings(tab) {
+  tab = tab || 'panel';
+  $('#setpanel').hidden = false;
+  $('#tabpanel').classList.toggle('on', tab === 'panel'); $('#tabcloud').classList.toggle('on', tab === 'cloud');
+  $('#panepanel').hidden = tab !== 'panel'; $('#cloudpanel').hidden = tab !== 'cloud';
+  if (tab === 'panel') renderSetPanel(); else { renderCloudUi(); if (cloud && !cloud.p) { const i = $('#pwin'); if (i) i.focus(); } }
+}
+function closeSettings() { $('#setpanel').hidden = true; }
+
+/* ---------- 選取 → 複製：平常不出現「＋」，按卡片標題旁的「選取」才進入；選完按「複製」，貼到自己的 Claude／ChatGPT ---------- */
+const sel = { on: false, units: new Set() };
+const UNIT_SEL = '.cell[data-vz],.med,.allergy,.ev,details,table tr,:scope > .pre,:scope > .sub,:scope > div:not(.empty):not(.tl)';
+function selPrepare() { // 卡片重畫後：加「選取」鈕、標記每個區塊裡可單獨選取的單位
+  const box = $('#card'); if (!box) return;
+  const hd = box.querySelector('.hd');
+  if (hd && !hd.querySelector('.selbtn')) { const b = document.createElement('button'); b.type = 'button'; b.className = 'selbtn'; b.textContent = '選取'; b.setAttribute('aria-label', '選取資料以複製給 AI'); hd.appendChild(b); }
+  box.querySelectorAll('.sec').forEach((sec) => {
+    const h2 = sec.querySelector('h2'); if (h2) h2.classList.add('sh');
+    const found = new Set();
+    for (const el of sec.querySelectorAll(UNIT_SEL.replace(/:scope > /g, ''))) {
+      if (el.closest('h2')) continue;
+      if (el.tagName === 'TR' && !el.querySelector('td')) continue; // 表頭列不單獨選
+      if (el.tagName !== 'DETAILS' && el.closest('details')) continue; // 展開內容跟著 details 一起選
+      if (/^(DIV|SPAN)$/.test(el.tagName) && !el.matches('.pre,.sub,.cell,.med,.allergy,.ev') && el.parentElement !== sec) continue; // 一般 div 只認區塊的直接子層
+      if (el.matches('.sub,.pre') && el.closest('.cell,.med,.ev,.allergy')) continue;
+      if (el.matches('.sub') && el.nextElementSibling && el.nextElementSibling.matches('table,.med,.sub,.pre,.kv')) continue; // 只是下面那塊的小標題，不單獨選
+      if (el.matches('.med,.allergy,.ev,.cell') && el.closest('tr')) continue;
+      found.add(el);
+    }
+    // 巢狀只留外層（例如 .med 裡的 div）
+    const SPECIAL = '.cell,.med,.allergy,.ev,details,tr';
+    for (const el of [...found]) { // 巢狀時：外層是 med／details／表格列這類「有意義的單位」就留外層；外層只是普通 div（例如放五張小圖的容器）就改留內層
+      let p = el.parentElement;
+      while (p && p !== sec) { if (found.has(p)) { if (p.matches(SPECIAL)) found.delete(el); else found.delete(p); } p = p.parentElement; }
+    }
+    if (!found.size) { const body = [...sec.children].filter((c) => c.tagName !== 'H2'); if (body.length) { const w = document.createElement('div'); body.forEach((c) => w.appendChild(c)); sec.appendChild(w); found.add(w); } }
+    found.forEach((el) => el.classList.add('su'));
+  });
+}
+function selUnitsOf(sec) { return [...sec.querySelectorAll('.su')]; }
+function selUpdate() {
+  const box = $('#card');
+  box.querySelectorAll('.su').forEach((el) => el.classList.toggle('on', sel.units.has(el)));
+  box.querySelectorAll('.sec').forEach((sec) => { const u = selUnitsOf(sec); const h = sec.querySelector('h2'); if (h) h.classList.toggle('on', u.length > 0 && u.every((x) => sel.units.has(x))); });
+  const t = sel.units.size ? selText(true) : '';
+  $('#selcnt').textContent = sel.units.size ? `已選 ${sel.units.size} 項（約 ${t.length} 字）` : '點區塊標題或單項來選取';
+  $('#selcopy').disabled = !sel.units.size;
+}
+function selEnter() { if (sel.on) return; sel.on = true; $('#card').classList.add('sel'); $('#selbar').hidden = false; document.body.classList.add('selmode'); const b = document.querySelector('.selbtn'); if (b) b.hidden = true; selUpdate(); }
+function selExit() { sel.on = false; sel.units.clear(); const box = $('#card'); if (box) { box.classList.remove('sel'); box.querySelectorAll('.su.on,.sh.on').forEach((x) => x.classList.remove('on')); } $('#selbar').hidden = true; document.body.classList.remove('selmode'); const b = document.querySelector('.selbtn'); if (b) b.hidden = false; }
+/* DOM → 純文字（區塊換行、表格儲存格用 | 分隔）；不靠 innerText，因為收起來的「點開看」內容 innerText 會是空的 */
+function plainText(node) {
+  const out = [];
+  const walk = (n) => {
+    if (n.nodeType === 3) { out.push(n.nodeValue.replace(/\s+/g, ' ')); return; }
+    if (n.nodeType !== 1 || /^(STYLE|SCRIPT|BUTTON|SVG)$/i.test(n.tagName)) return;
+    if (n.tagName === 'BR') { out.push('\n'); return; }
+    const blk = /^(DIV|P|TR|LI|H\d|SUMMARY|DETAILS|TABLE)$/.test(n.tagName);
+    const pre = n.classList && n.classList.contains('pre');
+    if (blk) out.push('\n');
+    if (pre) { out.push(n.textContent); out.push('\n'); return; } // 內文原樣保留換行
+    const sp = n.tagName === 'SPAN';
+    if (sp) out.push(' ');
+    [...n.childNodes].forEach((c, i) => { walk(c); if (/^(TD|TH)$/.test(c.tagName) && i < n.childNodes.length - 1) out.push(' | '); });
+    if (n.tagName === 'TD' && n.classList) out.push(n.classList.contains('hi') ? ' (H)' : n.classList.contains('lo') ? ' (L)' : n.classList.contains('ab') ? ' (異常)' : '');
+    if (sp) out.push(' ');
+    if (blk) out.push('\n');
+  };
+  walk(node);
+  return out.join('').replace(/[ \t]+\n/g, '\n').replace(/\n[ \t]+/g, '\n').replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n').replace(/ \| \n/g, '\n').trim();
+}
+function vitalLine(card, key) { // 生命徵象小圖：最近一筆、24 小時範圍與逐筆數值
+  const d = VZ[key]; if (!d) return '';
+  const rows = (card[d.src] || []).filter((r) => d.idx.some((i) => nf(r[i]) != null));
+  if (!rows.length) return `${d.label}：沒有資料`;
+  const last = rows[rows.length - 1];
+  const val = (r) => d.idx.map((i) => f1(nf(r[i]))).join('/');
+  const day = rows.filter((r) => r[0] >= -24 * 60);
+  const rng = d.idx.map((i) => { const v = day.map((r) => nf(r[i])).filter((x) => x != null); return v.length ? (Math.min(...v) === Math.max(...v) ? f1(v[0]) : `${f1(Math.min(...v))}–${f1(Math.max(...v))}`) : '—'; }).join(' / ');
+  return `${d.label}（${d.unit}）：最近 ${val(last)}（${fmtMin(card.ts + last[0])}）；24 小時範圍 ${rng}\n  過去 24 小時逐筆：${day.map((r) => `${fmtMin(card.ts + r[0]).slice(6)} ${val(r)}`).join('、') || '無'}`;
+}
+function selText(bare) {
+  const card = (state.cards[curAlias] || {}).card; if (!card) return '';
+  const chunks = [];
+  $('#card').querySelectorAll('.sec').forEach((sec) => {
+    const us = selUnitsOf(sec).filter((u) => sel.units.has(u)); if (!us.length) return;
+    const h2 = sec.querySelector('h2');
+    const title = h2 ? plainText(h2).replace(/（[^）]*點開看[^）]*）/g, '').trim() : '';
+    const lines = [];
+    const tables = new Map();
+    for (const u of us) {
+      if (u.tagName === 'TR') { const t = u.closest('table'); if (!tables.has(t)) tables.set(t, []); tables.get(t).push(u); lines.push(t); continue; }
+      if (u.matches('.cell[data-vz]')) { lines.push(vitalLine(card, u.getAttribute('data-vz'))); continue; }
+      if (u.matches('.med')) { lines.push('- ' + [...u.children].map((c) => plainText(c)).filter(Boolean).join(' — ').replace(/\s+/g, ' ')); continue; }
+      lines.push(plainText(u));
+    }
+    const done = new Set();
+    const body = lines.map((x) => {
+      if (typeof x === 'string') return x;
+      if (done.has(x)) return null; done.add(x);
+      const head = x.querySelector('tr th') ? plainText(x.querySelector('tr')) : '';
+      const lab = x.previousElementSibling && x.previousElementSibling.matches('.sub') ? plainText(x.previousElementSibling) + '\n' : ''; // 表格上方的小標題（例如 CBC）
+      return lab + (head ? head.replace(/^\s*\|\s*/, '項目 | ') + '\n' : '') + tables.get(x).map((r) => plainText(r)).join('\n');
+    }).filter(Boolean).join('\n');
+    chunks.push(`## ${title}\n${body}`);
+  });
+  const data = chunks.join('\n\n');
+  if (bare) return data;
+  const q = $('#selq').value.trim();
+  return `以下是病人（床號 ${card.a}，資料擷取於 ${fmtMin(card.ts)}）去識別化後、由我挑選的資料。請只依這些資料回答；資料沒有的寫「未提供」，不要推測。\n\n【我的問題】\n${q || '（未填；請先簡述這些資料的重點與需要注意的地方）'}\n\n【資料】\n${data}\n`;
+}
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) { /* 改用舊方法 */ }
+  const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;left:-9999px;top:0'; document.body.appendChild(ta); ta.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  ta.remove(); return ok;
+}
+$('#card').addEventListener('click', (e) => {
+  if (e.target.closest && e.target.closest('.selbtn')) { selEnter(); return; }
+  if (!sel.on) return;
+  const sh = e.target.closest('.sh');
+  const su = e.target.closest('.su');
+  if (!sh && !su) return;
+  e.preventDefault(); e.stopPropagation(); // 選取模式：點到的只是「選」，不展開、不放大
+  if (sh) { const u = selUnitsOf(sh.closest('.sec')); const all = u.every((x) => sel.units.has(x)); u.forEach((x) => (all ? sel.units.delete(x) : sel.units.add(x))); } else if (sel.units.has(su)) sel.units.delete(su); else sel.units.add(su);
+  selUpdate();
+}, true);
+$('#selx').onclick = selExit;
+$('#selall').onclick = () => { sel.units.clear(); selUpdate(); };
+$('#selq').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
+$('#selcopy').onclick = async () => {
+  if (!sel.units.size) return;
+  const t = selText(false);
+  if (await copyText(t)) { toast(`已複製 ${t.length} 字，貼到 Claude／ChatGPT`); selExit(); return; }
+  const d = document.createElement('div'); d.id = 'copyfb'; // 自動複製被擋：顯示文字讓你長按全選、拷貝
+  d.innerHTML = '<div><div class="sub" style="margin:0 0 6px">這個瀏覽器不讓網頁自動複製：長按文字 → 全選 → 拷貝。</div><textarea readonly></textarea><div class="acts"><button>關閉</button></div></div>';
+  d.querySelector('textarea').value = t; d.querySelector('button').onclick = () => d.remove(); document.body.appendChild(d); d.querySelector('textarea').select();
+};
+
 load();
 loadCloud();
+applyPageTheme();
 curAlias = state.cards[state.cur] ? state.cur : null;
 render();
 renderCloudUi();
