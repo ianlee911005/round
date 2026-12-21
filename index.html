@@ -10882,8 +10882,8 @@ async function cloudRowBytes(keys, row) { // 解開一列 → 明文位元組
 }
 const MEMO_MAGIC = 'HM1\n';
 const isMemoBytes = (u) => u.length > 8 && u[0] === 0x48 && u[1] === 0x4d && u[2] === 0x31 && u[3] === 0x0a;
-async function cloudPull(cfg, keys, send) {
-  const r = await send({ t: cfg.t, op: 'list' });
+async function cloudPull(cfg, keys, send, since) { // since：只要比這個時間新的列（舊版窗口不認得，會回全部，照樣能用）
+  const r = await send({ t: cfg.t, op: 'list', since: since || 0 });
   if (!r || !r.ok) throw new Error('讀取失敗：' + ((r && r.err) || '無回應'));
   const cards = []; const chunks = [];
   let bad = 0;
@@ -10900,7 +10900,7 @@ async function cloudPull(cfg, keys, send) {
       cards.push(card);
     } catch (e) { bad++; }
   }
-  return { cards, memos: await memoAssemble(chunks), bad, total: (r.rows || []).length };
+  return { cards, memos: await memoAssemble(chunks), bad, total: typeof r.n === 'number' ? r.n : (r.rows || []).length, now: typeof r.now === 'number' ? r.now : 0, incr: !!(since && typeof r.now === 'number') };
 }
 /* ----- 筆記同步：每位病人一份「筆記包」{ a, note:{html,ts}, ink:{strokes,marks,h,ts,cleared} }，壓縮、加密後切成 ≤ 28000 位元組的片段，各存一列 ----- */
 const MEMO_MAX_PIECES = 20;
@@ -11674,7 +11674,7 @@ async function viewSend(payload) {
       return await r.json();
     } catch (e) {
       if (payload.op !== 'list' || ctl.signal.aborted) throw e;
-      const r = await fetch(cloud.u + '?op=list&t=' + encodeURIComponent(cloud.t), { redirect: 'follow', signal: ctl.signal }); // 備援：GET
+      const r = await fetch(cloud.u + '?op=list&t=' + encodeURIComponent(cloud.t) + (payload.since ? '&since=' + payload.since : ''), { redirect: 'follow', signal: ctl.signal }); // 備援：GET
       return await r.json();
     }
   } finally { clearTimeout(to); }
@@ -11686,7 +11686,8 @@ async function syncNow(manual) {
   try {
     const keys = await (cloudKeysP || (cloudKeysP = cloudKeys(cloud.p)));
     for (const a of Object.keys(state.pend || {})) { if (delBusy.has(a)) continue; try { await cloudDropAll(keys, a); delete state.pend[a]; save(); } catch (e) { break; } } // 先補刪之前沒刪成功的雲端卡片
-    const r = await cloudPull(cloud, keys, viewSend);
+    const since = state.since && state.since.k === cloud.t && state.since.v ? state.since.v : 0; // 只下載比上次同步更新的列（換密碼／換窗口就從頭來）
+    const r = await cloudPull(cloud, keys, viewSend, since);
     let got = 0; let newest = null;
     for (const c of r.cards) {
       const old = state.cards[c.a];
@@ -11698,7 +11699,10 @@ async function syncNow(manual) {
       got++; if (!newest || c.ts > newest.ts) newest = c;
     }
     if (got) { if (!curAlias || (manual && newest)) curAlias = newest.a; }
-    const mr = await memoSyncStep(r.memos || {}, keys);
+    const mr = await memoSyncStep(r.memos || {}, keys, r.incr);
+    if (r.now && !r.bad && !mr.err) state.since = { k: cloud.t, v: r.now - 120000 }; // 往前抓 2 分鐘：筆記是分片上傳的，確保片段湊得齊
+    if (!state.seen) state.seen = {};
+    if (!mr.err) for (const a of Object.keys(state.cards)) state.seen[a] = Math.max(noteTs(state.notes && state.notes[a]), inkTs(state.ink && state.ink[a])); // 這個時間點本機與雲端一致
     if (got || mr.applied || mr.pushed) { save(); render(); if (mr.applied && noteAlias) inkLayout(); }
     lastSync = Date.now(); renderCloudUi();
     if (r.bad) toast(`有 ${r.bad} 筆解不開（密碼不符？請重掃設定 QR）`);
@@ -11767,7 +11771,7 @@ function memoSoon() { // 筆記有改動：幾秒後自動同步（沒設定雲�
   clearTimeout(memoT);
   memoT = setTimeout(() => { if (syncing || ink.drawing || Date.now() - (ink.lastUp || 0) < 5000) memoSoon(); else syncNow(false); }, 6000); // 正在寫字就先等（同步完會重畫整個畫面，會卡）
 }
-async function memoSyncStep(remote, keys) { // 先套用較新的雲端筆記，再把本機較新的傳上去
+async function memoSyncStep(remote, keys, incr) { // 先套用較新的雲端筆記，再把本機較新的傳上去
   const res = { applied: 0, pushed: 0, err: '' };
   if (!state.memoN) state.memoN = {};
   if (!state.notes) state.notes = {};
@@ -11775,6 +11779,13 @@ async function memoSyncStep(remote, keys) { // 先套用較新的雲端筆記，
   for (const [a, m] of Object.entries(remote)) state.memoN[a] = m.n;
   for (const a of Object.keys(state.cards)) {
     const rm = remote[a]; let up = false;
+    if (incr && !rm) { // 增量下載：沒回傳＝雲端沒有比上次新的，不代表雲端沒有；只在本機真的有新改動時才上傳
+      const lt = Math.max(noteTs(state.notes[a]), inkTs(state.ink[a]));
+      if (lt > ((state.seen || {})[a] || 0) && !(state.notes[a] && noteEmpty(state.notes[a].html) && !(state.ink[a] && state.ink[a].strokes.length))) {
+        try { state.memoN[a] = await cloudPutMemo(cloud, keys, { a, note: state.notes[a] || null, ink: state.ink[a] && inkTs(state.ink[a]) ? state.ink[a] : null }, CLOUD_KEEP_H, viewSend, state.memoN[a] || 0); res.pushed++; } catch (e) { res.err = (e && e.message) || '筆記同步失敗'; }
+      }
+      continue;
+    }
     const rn = rm && rm.note && typeof rm.note.html === 'string' ? { html: noteClean(rm.note.html), ts: +rm.note.ts || 0 } : null;
     const ln = state.notes[a];
     if (rn && rn.ts > noteTs(ln)) { if (a !== noteAlias) { state.notes[a] = rn; res.applied++; } }
