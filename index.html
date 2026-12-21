@@ -10477,62 +10477,126 @@ function niceTicks(lo, hi, want) {
   for (let v = a; v <= b + step * 1e-6; v += step) out.push(Math.round(v * 1000) / 1000);
   return out;
 }
-function vitalZoomSvg(card, key, narrow) {
-  const d = VZ[key];
-  if (!d) return '';
+/* 量測時間分「群」：相鄰兩點相隔太久（超過 3 小時，且超過中位間隔的 4 倍）的空檔不畫，改成兩條波浪線＋「省略」；c＝省略空檔後的連續座標（分鐘） */
+function vzClusters(times) {
+  const T = [...new Set(times)].sort((a, b) => a - b);
+  const gaps = []; for (let i = 1; i < T.length; i++) gaps.push(T[i] - T[i - 1]);
+  const med = gaps.length ? gaps.slice().sort((a, b) => a - b)[Math.floor(gaps.length / 2)] : 0;
+  const lim = Math.max(180, med * 4);
+  const PAD = 10; const MINL = 60;
+  const cl = []; let cs = 0; let a = T[0]; let b = T[0];
+  const push = () => { const real = b - a + 2 * PAD; const len = Math.max(real, MINL); cl.push({ t0: a - PAD - (len - real) / 2, len, c0: cs }); cs += len; };
+  for (let i = 1; i < T.length; i++) { if (T[i] - T[i - 1] > lim) { push(); a = T[i]; } b = T[i]; }
+  push();
+  return { cl, C: cs };
+}
+const vzClusterOf = (cl, t) => { for (let k = cl.length - 1; k >= 0; k--) if (t >= cl[k].t0 - 1e-6) return k; return 0; };
+function vzClamp(C, v0, v1) { // 檢視範圍（連續座標）：最少 20 分鐘、最多全部
+  const minSpan = Math.min(C, 20);
+  let span = Math.min(C, Math.max(minSpan, (v1 == null ? C : v1) - (v0 == null ? 0 : v0)));
+  let a = v0 == null ? 0 : v0;
+  a = Math.max(0, Math.min(C - span, a));
+  return { v0: a, v1: a + span };
+}
+const VZG = (narrow) => ({ W: narrow ? 460 : 720, l: 64, r: 16 });
+function vzModel(card, key) {
+  const d = VZ[key]; if (!d) return null;
   const rows = (card[d.src] || []).filter((r) => d.idx.some((i) => nf(r[i]) != null));
-  if (!rows.length) return '<div class="empty">沒有資料</div>';
-  const W = narrow ? 460 : 720; const H = narrow ? 480 : 440; // 手機（窄螢幕）縮小座標寬度，文字放大後才讀得到
-  const P = { l: 64, r: 16, t: 40, b: 70 };
+  if (!rows.length) return null;
+  return Object.assign({ d, rows }, vzClusters(rows.map((r) => r[0])));
+}
+function vitalZoomSvg(card, key, narrow, view) {
+  const m = vzModel(card, key);
+  if (!VZ[key]) return '';
+  if (!m) return '<div class="empty">沒有資料</div>';
+  const { d, rows, cl, C } = m;
+  const G = VZG(narrow); const W = G.W; const H = narrow ? 480 : 440;
+  const P = { l: G.l, r: G.r, t: 40, b: 70 };
   const ts = card.ts;
-  const xmin = Math.min(...rows.map((r) => r[0]));
-  const xmax = Math.max(0, ...rows.map((r) => r[0]));
+  const { v0, v1 } = vzClamp(C, view && view.v0, view && view.v1);
   const lo0 = Math.min(...rows.flatMap((r) => d.idx.map((i) => nf(r[i])).filter((v) => v != null)));
   const hi0 = Math.max(...rows.flatMap((r) => d.idx.map((i) => nf(r[i])).filter((v) => v != null)));
   const pad = Math.max((hi0 - lo0) * 0.12, d.unit === '%' ? 1 : 0.5);
   const yt = niceTicks(lo0 - pad, hi0 + pad, 6);
   const ymin = yt[0]; const ymax = yt[yt.length - 1];
-  const x0 = xmin - (xmax - xmin) * 0.02 - 5;
-  const x1 = xmax + (xmax - xmin) * 0.02 + 5;
-  const xs = (m) => P.l + ((m - x0) / (x1 - x0)) * (W - P.l - P.r);
+  const BW = narrow ? 38 : 40; // 省略空檔的固定寬度
+  const cbs = cl.slice(1).map((k) => k.c0).filter((c) => c > v0 + 1e-6 && c < v1 - 1e-6);
+  const Wp = W - P.l - P.r;
+  const scale = (Wp - cbs.length * BW) / (v1 - v0);
+  const xc = (c) => P.l + (c - v0) * scale + BW * cbs.filter((x) => x <= c + 1e-6).length;
   const ys = (v) => H - P.b - ((v - ymin) / (ymax - ymin)) * (H - P.t - P.b);
   const cols = ['var(--s1)', 'var(--s2)'];
-  let g = '';
-  // y 軸格線與數字
+  let g = `<defs><clipPath id="vzclip"><rect x="${P.l}" y="${P.t - 14}" width="${Wp}" height="${H - P.b - P.t + 14}"/></clipPath><clipPath id="vzclipx"><rect x="${P.l - 20}" y="0" width="${Wp + 40}" height="${H}"/></clipPath></defs>`;
   for (const v of yt) g += `<line x1="${P.l}" x2="${W - P.r}" y1="${ys(v).toFixed(1)}" y2="${ys(v).toFixed(1)}" style="stroke:var(--ln);stroke-width:1"/><text x="${P.l - 8}" y="${(ys(v) + 5).toFixed(1)}" text-anchor="end" style="fill:var(--tx2);font-size:18px">${cEsc(f1(v))}</text>`;
-  // x 軸：每天 00:00 粗線＋日期，其餘依範圍 3／6／12 小時一格
-  const spanH = (x1 - x0) / 60;
-  const stepMin = (narrow ? (spanH <= 30 ? 6 : 12) : (spanH <= 30 ? 3 : spanH <= 56 ? 6 : 12)) * 60;
-  const tz = -new Date((ts + x0) * 60000).getTimezoneOffset(); // 刻度對齊「當地時間」的整點，每天 00:00 才會落在日期線上
-  const tStart = Math.ceil((ts + x0 + tz) / stepMin) * stepMin - tz;
-  for (let m = tStart; m <= ts + x1; m += stepMin) {
-    const x = xs(m - ts);
-    const dt = new Date(m * 60000);
-    const mid = dt.getHours() === 0 && dt.getMinutes() === 0;
-    g += `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${P.t - 6}" y2="${H - P.b}" style="stroke:var(--ln);stroke-width:${mid ? 2 : 1};${mid ? '' : 'stroke-dasharray:3 4;'}"/>`;
-    g += `<text x="${x.toFixed(1)}" y="${H - P.b + 24}" text-anchor="middle" style="fill:${mid ? 'var(--tx)' : 'var(--tx2)'};font-size:18px;${mid ? 'font-weight:700' : ''}">${mid ? cEsc(fmtDay(m)) : two(dt.getHours()) + ':00'}</text>`;
-  }
-  g += `<line x1="${P.l}" x2="${W - P.r}" y1="${H - P.b}" y2="${H - P.b}" style="stroke:var(--tx2);stroke-width:1.5"/><line x1="${P.l}" x2="${P.l}" y1="${P.t - 6}" y2="${H - P.b}" style="stroke:var(--tx2);stroke-width:1.5"/>`;
-  g += `<text x="${(P.l + W - P.r) / 2}" y="${H - 8}" text-anchor="middle" style="fill:var(--tx2);font-size:18px">${narrow ? '時間（粗線＝每天 00:00）' : '時間（粗線＝每天 00:00，標月/日；細線標小時）'}</text>`;
-  g += `<text transform="translate(18 ${(P.t + H - P.b) / 2}) rotate(-90)" text-anchor="middle" style="fill:var(--tx2);font-size:18px">${cEsc(d.label)}（${cEsc(d.unit)}）</text>`;
-  const labelPts = rows.length <= (narrow ? 14 : 28);
-  d.idx.forEach((i, k) => {
-    const c = cols[k] || cols[0];
-    const pts = rows.map((r) => [r[0], nf(r[i])]).filter((p) => p[1] != null);
-    const segs = [];
-    let cur = [];
-    let prev = null;
-    for (const p of pts) { if (prev && p[0] - prev[0] > 12 * 60) { segs.push(cur); cur = []; } cur.push(p); prev = p; } // 中間斷超過 12 小時不連線
-    if (cur.length) segs.push(cur);
-    for (const sg of segs) if (sg.length > 1) g += `<polyline fill="none" style="stroke:${c};stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round" points="${sg.map((p) => `${xs(p[0]).toFixed(1)},${ys(p[1]).toFixed(1)}`).join(' ')}"/>`;
-    for (const p of pts) {
-      g += `<circle cx="${xs(p[0]).toFixed(1)}" cy="${ys(p[1]).toFixed(1)}" r="4.5" style="fill:${c};stroke:var(--bg);stroke-width:1.5"/>`;
-      if (labelPts) g += `<text x="${xs(p[0]).toFixed(1)}" y="${(ys(p[1]) + (d.idx.length === 2 && k === 1 ? 22 : -10)).toFixed(1)}" text-anchor="middle" style="fill:var(--tx);font-size:15px;font-variant-numeric:tabular-nums">${cEsc(f1(p[1]))}</text>`;
+  // x 軸：每群各自畫時間刻度（每天 00:00 粗線＋日期；刻度密度依目前縮放）
+  const steps = [1, 2, 5, 10, 15, 30, 60, 120, 180, 360, 720, 1440];
+  const step = steps.find((s) => s * scale >= (narrow ? 62 : 72)) || 1440;
+  let g2 = '';
+  cl.forEach((k, ki) => {
+    const ca = Math.max(k.c0, v0); const cb = Math.min(k.c0 + k.len, v1);
+    if (cb <= ca) return;
+    const ra = k.t0 + (ca - k.c0); const rb = k.t0 + (cb - k.c0);
+    const tz = -new Date((ts + ra) * 60000).getTimezoneOffset();
+    const first = Math.ceil((ts + ra + tz) / step) * step - tz;
+    let n = 0;
+    for (let a = first; a <= ts + rb + 1e-6; a += step) {
+      const x = xc(k.c0 + (a - ts - k.t0));
+      const dt = new Date(a * 60000);
+      const mid = dt.getHours() === 0 && dt.getMinutes() === 0;
+      g2 += `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${P.t - 6}" y2="${H - P.b}" style="stroke:var(--ln);stroke-width:${mid ? 2 : 1};${mid ? '' : 'stroke-dasharray:3 4;'}"/>`;
+      const lab = mid ? fmtDay(a) : step >= 60 && dt.getMinutes() === 0 ? two(dt.getHours()) + ':00' : two(dt.getHours()) + ':' + two(dt.getMinutes());
+      g2 += `<text x="${x.toFixed(1)}" y="${H - P.b + 22}" text-anchor="middle" style="fill:${mid ? 'var(--tx)' : 'var(--tx2)'};font-size:17px;${mid ? 'font-weight:700' : ''}">${cEsc(lab)}</text>`;
+      if (!mid && n === 0) g2 += `<text x="${x.toFixed(1)}" y="${H - P.b + 41}" text-anchor="middle" style="fill:var(--tx2);font-size:14px">${cEsc(fmtDay(a))}</text>`;
+      n++;
     }
   });
+  g += `<g clip-path="url(#vzclipx)">${g2}</g>`;
+  // 省略的空檔：底色遮住格線，畫兩條波浪線，中間標省略多久
+  const wave = (x) => { let s = `M${x.toFixed(1)},${P.t - 6}`; for (let y = P.t - 6, i = 0; y < H - P.b; y += 12, i++) s += i === 0 ? ' q 4 6 0 12' : ' t 0 12'; return `<path d="${s}" fill="none" style="stroke:var(--tx2);stroke-width:1.6"/>`; };
+  cl.slice(1).forEach((k, i) => {
+    if (!(k.c0 > v0 + 1e-6 && k.c0 < v1 - 1e-6)) return;
+    const xb = xc(k.c0) - BW / 2;
+    const prev = cl[i]; const gapMin = Math.round(k.t0 - (prev.t0 + prev.len));
+    const dur = gapMin >= 1440 ? Math.floor(gapMin / 1440) + '天' + (Math.round((gapMin % 1440) / 60) ? Math.round((gapMin % 1440) / 60) + '小時' : '') : gapMin >= 60 ? Math.round(gapMin / 60) + '小時' : gapMin + '分';
+    g += `<rect x="${(xb - BW / 2 + 1).toFixed(1)}" y="${P.t - 8}" width="${BW - 2}" height="${H - P.b - P.t + 8}" style="fill:var(--bg)"/>${wave(xb - 14)}${wave(xb + 14)}<text transform="translate(${xb.toFixed(1)} ${((P.t + H - P.b) / 2).toFixed(1)}) rotate(-90)" text-anchor="middle" style="fill:var(--tx2);font-size:13px">省略 ${cEsc(dur)}</text>`;
+  });
+  g += `<line x1="${P.l}" x2="${W - P.r}" y1="${H - P.b}" y2="${H - P.b}" style="stroke:var(--tx2);stroke-width:1.5"/><line x1="${P.l}" x2="${P.l}" y1="${P.t - 6}" y2="${H - P.b}" style="stroke:var(--tx2);stroke-width:1.5"/>`;
+  g += `<text x="${(P.l + W - P.r) / 2}" y="${H - 8}" text-anchor="middle" style="fill:var(--tx2);font-size:16px">${narrow ? '時間（粗線＝00:00；波浪＝省略）' : '時間（粗線＝每天 00:00；波浪＝省略沒有數據的時段）'}</text>`;
+  g += `<text transform="translate(18 ${(P.t + H - P.b) / 2}) rotate(-90)" text-anchor="middle" style="fill:var(--tx2);font-size:18px">${cEsc(d.label)}（${cEsc(d.unit)}）</text>`;
+  // 資料點與連線（空檔不連線）；數字只標不會重疊的：最近一筆、最高、最低優先，其餘放大後才會冒出來
+  const dense = rows.length > 40;
+  const labels = [];
+  const gl = [];
+  d.idx.forEach((i, k) => {
+    const c = cols[k] || cols[0];
+    const pts = rows.map((r) => ({ t: r[0], v: nf(r[i]) })).filter((p) => p.v != null).sort((a, b) => a.t - b.t);
+    const cpos = (t) => { const kk = cl[vzClusterOf(cl, t)]; return kk.c0 + (t - kk.t0); };
+    const segs = []; let cur = []; let pk = -1;
+    for (const p of pts) { const ci = vzClusterOf(cl, p.t); if (cur.length && ci !== pk) { segs.push(cur); cur = []; } cur.push(p); pk = ci; }
+    if (cur.length) segs.push(cur);
+    for (const sg of segs) if (sg.length > 1) gl.push(`<polyline fill="none" style="stroke:${c};stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round" points="${sg.map((p) => `${xc(cpos(p.t)).toFixed(1)},${ys(p.v).toFixed(1)}`).join(' ')}"/>`);
+    const vmax = Math.max(...pts.map((p) => p.v)); const vmin = Math.min(...pts.map((p) => p.v));
+    pts.forEach((p, pi) => {
+      const cc = cpos(p.t);
+      if (cc < v0 - 2 || cc > v1 + 2) return;
+      const x = xc(cc); const y = ys(p.v);
+      gl.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${dense ? 3.6 : 4.5}" style="fill:${c};stroke:var(--bg);stroke-width:1.5"/>`);
+      const pr = pi === pts.length - 1 ? 0 : p.v === vmax ? 1 : p.v === vmin ? 2 : 3 + (pts.length - pi) * 1e-3;
+      labels.push({ x, y: y + (d.idx.length === 2 && k === 1 ? 22 : -10), txt: f1(p.v), pr });
+    });
+  });
+  g += `<g clip-path="url(#vzclip)">${gl.join('')}</g>`;
+  const taken = [];
+  for (const L of labels.sort((a, b) => a.pr - b.pr)) {
+    const w = L.txt.length * 9 + 6;
+    const r = { x0: L.x - w / 2, x1: L.x + w / 2, y0: L.y - 14, y1: L.y + 4 };
+    if (r.x0 < P.l - 4 || r.x1 > W - P.r + 4 || taken.some((t) => r.x0 < t.x1 && r.x1 > t.x0 && r.y0 < t.y1 && r.y1 > t.y0)) continue;
+    taken.push(r);
+    g += `<text x="${L.x.toFixed(1)}" y="${L.y.toFixed(1)}" text-anchor="middle" style="fill:var(--tx);font-size:15px;font-variant-numeric:tabular-nums">${cEsc(L.txt)}</text>`;
+  }
   if (d.idx.length === 2) d.names.forEach((nm, k) => { g += `<circle cx="${P.l + 10 + k * 110}" cy="16" r="6" style="fill:${cols[k]}"/><text x="${P.l + 22 + k * 110}" y="22" style="fill:var(--tx);font-size:18px">${cEsc(nm)}</text>`; });
-  const lastP = rows[rows.length - 1];
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${cEsc(d.label)}放大趨勢圖" style="width:100%;height:auto;max-height:78vh;display:block">${g}</svg><div class="sub" style="margin-top:4px">最近一筆：${cEsc(fmtMin(ts + lastP[0]))}　${d.idx.map((i) => cEsc(f1(nf(lastP[i])))).join(' / ')} ${cEsc(d.unit)}　·　共 ${rows.length} 筆</div>`;
+  const lastP = rows.reduce((a, b) => (b[0] > a[0] ? b : a));
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${cEsc(d.label)}放大趨勢圖" style="width:100%;height:auto;max-height:70vh;display:block;touch-action:pan-y;user-select:none;-webkit-user-select:none">${g}</svg><div class="sub" style="margin-top:4px">最近一筆：${cEsc(fmtMin(ts + lastP[0]))}　${d.idx.map((i) => cEsc(f1(nf(lastP[i])))).join(' / ')} ${cEsc(d.unit)}　·　共 ${rows.length} 筆</div>`;
 }
 
 /* ===== 檢驗項目放大圖：x＝每次抽血時間（依實際時間間隔排），y＝數值；偏高紅、偏低綠；下方列出每次的原始數值（含非數字結果） ===== */
@@ -10572,6 +10636,47 @@ function labZoomSvg(card, ti, ri, narrow) {
   }
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${cEsc(r[0])}趨勢圖" style="width:100%;height:auto;max-height:60vh;display:block">${g}</svg>${list}`;
 }
+/* 生命徵象放大圖的橫軸縮放／平移：按鈕、滑鼠滾輪、雙指縮放、單指／滑鼠拖曳；每次操作就用新的檢視範圍重畫 */
+function wireVzZoom(ov, card, key, narrow, C) {
+  const box = ov.querySelector('.vzbox'); if (!box) return;
+  const G = VZG(narrow); const minSpan = Math.min(C, 20);
+  let view = vzClamp(C, 0, C);
+  const setView = (a, b) => { view = vzClamp(C, a, b); box.innerHTML = vitalZoomSvg(card, key, narrow, view); };
+  const zoomAt = (f, u) => { const span = view.v1 - view.v0; const ns = Math.min(C, Math.max(minSpan, span / f)); const anchor = view.v0 + u * span; setView(anchor - u * ns, anchor - u * ns + ns); };
+  const uOf = (cx) => { const r = box.getBoundingClientRect(); const x = ((cx - r.left) / Math.max(1, r.width)) * G.W; return Math.max(0, Math.min(1, (x - G.l) / (G.W - G.l - G.r))); };
+  const panBy = (fr) => { const span = view.v1 - view.v0; setView(view.v0 + span * fr, view.v1 + span * fr); };
+  ov.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-vzb]'); if (!b) return;
+    const k = b.getAttribute('data-vzb');
+    if (k === 'a') setView(0, C); else if (k === 'i') zoomAt(1.8, 0.5); else if (k === 'o') zoomAt(1 / 1.8, 0.5); else if (k === 'l') panBy(-0.4); else if (k === 'r') panBy(0.4);
+  });
+  box.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) panBy(e.deltaX > 0 ? 0.15 : -0.15); else zoomAt(e.deltaY < 0 ? 1.25 : 0.8, uOf(e.clientX));
+  }, { passive: false });
+  const ptrs = new Map(); let g0 = null;
+  const base = () => {
+    const a = [...ptrs.values()]; const span = view.v1 - view.v0;
+    if (a.length === 1) g0 = { mode: 'pan', x: a[0], v0: view.v0, span };
+    else if (a.length >= 2) { const u = uOf((a[0] + a[1]) / 2); g0 = { mode: 'pinch', d: Math.max(8, Math.abs(a[0] - a[1])), span, u, anchor: view.v0 + u * span }; }
+    else g0 = null;
+  };
+  box.addEventListener('pointerdown', (e) => { ptrs.set(e.pointerId, e.clientX); try { box.setPointerCapture(e.pointerId); } catch (err) { /* 沒關係 */ } base(); });
+  box.addEventListener('pointermove', (e) => {
+    if (!ptrs.has(e.pointerId) || !g0) return;
+    ptrs.set(e.pointerId, e.clientX);
+    const a = [...ptrs.values()];
+    if (g0.mode === 'pan' && a.length === 1) {
+      const r = box.getBoundingClientRect(); const per = g0.span / Math.max(1, (r.width * (G.W - G.l - G.r)) / G.W);
+      setView(g0.v0 - (a[0] - g0.x) * per, g0.v0 - (a[0] - g0.x) * per + g0.span);
+    } else if (g0.mode === 'pinch' && a.length >= 2) {
+      const ns = Math.min(C, Math.max(minSpan, g0.span / (Math.max(8, Math.abs(a[0] - a[1])) / g0.d)));
+      setView(g0.anchor - g0.u * ns, g0.anchor - g0.u * ns + ns);
+    }
+  });
+  const up = (e) => { ptrs.delete(e.pointerId); base(); };
+  box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
+}
 /* 在 root 底下，點「.cell[data-vz]」就開放大圖（蓋滿畫面，點空白處或「關閉」關掉）。重複呼叫同一個 root 只會綁一次 */
 function bindVitalZoom(root, getCard) {
   if (!root || root.__vz) return;
@@ -10582,7 +10687,7 @@ function bindVitalZoom(root, getCard) {
     if (!card || !key) return;
     const isLab = cell.hasAttribute('data-lz');
     const narrow = typeof innerWidth === 'number' && innerWidth < 600;
-    let title; let body;
+    let title; let body; let wireNow = 0;
     if (isLab) {
       const [ti, ri] = key.split('.').map(Number);
       const tb = (card.labs || [])[ti]; const r = tb && tb.r[ri];
@@ -10591,7 +10696,12 @@ function bindVitalZoom(root, getCard) {
     } else {
       const d = VZ[key];
       title = `${card.a} · ${d ? d.label : ''}（過去 3 天）`;
-      body = vitalZoomSvg(card, key, narrow);
+      const vm = vzModel(card, key);
+      const bs = 'font:inherit;border:1px solid var(--ln);background:var(--bg2);color:var(--tx);border-radius:10px;padding:4px 12px;min-width:40px';
+      body = vm && vm.C > 20.5
+        ? `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0"><button type="button" data-vzb="l" style="${bs}" aria-label="往前">◀</button><button type="button" data-vzb="o" style="${bs}" aria-label="縮小">－</button><button type="button" data-vzb="i" style="${bs}" aria-label="放大">＋</button><button type="button" data-vzb="r" style="${bs}" aria-label="往後">▶</button><button type="button" data-vzb="a" style="${bs}">全部</button><span class="sub">雙指／滾輪縮放，左右拖曳平移</span></div><div class="vzbox" style="touch-action:pan-y">${vitalZoomSvg(card, key, narrow)}</div>`
+        : vitalZoomSvg(card, key, narrow);
+      if (vm && vm.C > 20.5) wireNow = vm.C;
     }
     const dark = typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme:dark)').matches;
     const ov = document.createElement('div');
@@ -10603,6 +10713,7 @@ function bindVitalZoom(root, getCard) {
     ov.addEventListener('click', (e) => { if (e.target === ov || (e.target.closest && e.target.closest('.vzx'))) close(); });
     document.addEventListener('keydown', onKey, true);
     (document.body || document.documentElement).appendChild(ov);
+    if (wireNow) wireVzZoom(ov, card, key, narrow, wireNow);
   };
   const SELZ = '.cell[data-vz],tr[data-lz]';
   root.addEventListener('click', (e) => { const c = e.target.closest && e.target.closest(SELZ); if (c && root.contains(c)) open(c); });
@@ -10653,7 +10764,7 @@ function renderCardHTML(card, layout) {
   let cur = '_';
   const S = (id) => { cur = id; };
   const P = (x) => { (parts[cur] = parts[cur] || []).push(x); };
-  h.push(`<div class="hd"><span class="bed">${cEsc(card.a)}</span>${lay.nots ? '' : `<span class="sub">資料擷取於 ${cEsc(fmtMin(card.ts))}</span>`}</div>`);
+  h.push(`<div class="hd"><span><span class="bed">${cEsc(card.a)}</span>${card.ag ? ` <span class="sub">${cEsc(card.ag)}</span>` : ''}</span>${lay.nots ? '' : `<span class="sub">資料擷取於 ${cEsc(fmtMin(card.ts))}</span>`}</div>`);
 
   h.push('<div class="leg"><i style="color:var(--hi)">紅字</i>＝偏高　<i style="color:var(--lo)">綠字</i>＝偏低　<span class="tag">新</span>底色＝近 24 小時內開立／開始，或醫囑執行中</div>');
 S('hw');
@@ -10661,8 +10772,8 @@ S('hw');
 S('hn');
   if (card.hn) P('<h2>住院註記提示</h2><div class="pre" style="padding-left:0">' + cEsc(card.hn) + '</div>');
 S('al');
-  if (card.al && card.al.length) {
-    P('<h2>過敏</h2>' + card.al.map((a) => `<div class="allergy">${cEsc(a)}</div>`).join(''));
+  if (card.al) { // 有擷取處置但沒有（藥物）過敏 → 只顯示「無」
+    P('<h2>過敏</h2>' + (card.al.length ? card.al.map((a) => `<div class="allergy">${cEsc(a)}</div>`).join('') : '<div class="sub">無</div>'));
   }
 S('dx');
   if (card.dx && card.dx.length) P('<h2>住院診斷</h2>' + card.dx.map((d) => `<div style="font-size:13px">${cEsc(d)}</div>`).join(''));
