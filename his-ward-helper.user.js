@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         查房小幫手 (HIS 唯讀擷取)
 // @namespace    his-ward-helper
-// @version      0.9.19
+// @version      0.9.29
 // @updateURL    https://raw.githubusercontent.com/ianlee911005/round/main/his-ward-helper.user.js
 // @downloadURL  https://raw.githubusercontent.com/ianlee911005/round/main/his-ward-helper.user.js
 // @description  唯讀擷取病人資料（TPR、檢驗、NIS I/O、護理紀錄24h等），本機去識別化後整理成給 Claude 的資料包
@@ -17,6 +17,7 @@
 // @grant        GM_registerMenuCommand
 // @grant        GM_xmlhttpRequest
 // @grant        GM_openInTab
+// @grant        unsafeWindow
 // @connect      script.google.com
 // @connect      script.googleusercontent.com
 // @run-at       document-idle
@@ -2608,7 +2609,7 @@ function mdTable(headers, rows) {
 
 
 /* ---- appsscript ---- */
-const APPS_SCRIPT_SRC = "// 查房卡中繼窗口：只收發「密文」，沒有金鑰解不開；請勿手動改 TOKEN 以外的內容\nvar TOKEN = '__TOKEN__';\nvar SHEET_NAME = 'cards';\nvar MAX_CT = 49000; // 儲存格上限 5 萬字\n\nfunction json_(o) {\n  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);\n}\nfunction sheet_() {\n  var ss = SpreadsheetApp.getActiveSpreadsheet();\n  var sh = ss.getSheetByName(SHEET_NAME);\n  if (!sh) {\n    sh = ss.insertSheet(SHEET_NAME);\n    sh.getRange('A:A').setNumberFormat('@');\n    sh.getRange('D:D').setNumberFormat('@');\n    sh.appendRow(['id', 'updated', 'expires', 'ciphertext']);\n  }\n  return sh;\n}\nfunction purge_(sh, now) {\n  var n = sh.getLastRow();\n  if (n < 2) return;\n  var exp = sh.getRange(2, 3, n - 1, 1).getValues();\n  for (var i = exp.length - 1; i >= 0; i--) {\n    if (+exp[i][0] < now) sh.deleteRow(i + 2);\n  }\n}\nfunction findRow_(sh, id) {\n  var n = sh.getLastRow();\n  if (n < 2) return 0;\n  var ids = sh.getRange(2, 1, n - 1, 1).getValues();\n  for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === id) return i + 2;\n  return 0;\n}\nfunction handle_(q) {\n  var now = Date.now();\n  var sh = sheet_();\n  purge_(sh, now);\n  var n = sh.getLastRow();\n  if (q.op === 'put') {\n    if (!/^c[0-9a-f]{16}$/.test(String(q.id || '')) || typeof q.ct !== 'string' || !q.ct || q.ct.length > MAX_CT) return { ok: false, err: 'bad-input' };\n    var ttl = Math.min(Math.max(+q.ttl || 12, 1), 8760); // 最長 1 年；腳本傳 8760＝留到使用者在手機上刪除\n    var row = [q.id, now, now + ttl * 3600000, q.ct];\n    var at = findRow_(sh, q.id);\n    if (at) sh.getRange(at, 1, 1, 4).setValues([row]);\n    else sh.appendRow(row);\n    return { ok: true };\n  }\n  if (q.op === 'list') {\n    var rows = n >= 2 ? sh.getRange(2, 1, n - 1, 4).getValues() : [];\n    return { ok: true, rows: rows.map(function (r) { return { id: String(r[0]), ts: +r[1], ct: String(r[3]) }; }) };\n  }\n  if (q.op === 'del') {\n    var d = findRow_(sh, String(q.id || ''));\n    if (d) sh.deleteRow(d);\n    return { ok: true };\n  }\n  if (q.op === 'clear') {\n    if (n >= 2) sh.deleteRows(2, n - 1);\n    return { ok: true };\n  }\n  return { ok: false, err: 'bad-op' };\n}\nfunction run_(q) {\n  if (!q || q.t !== TOKEN) return { ok: false, err: 'auth' };\n  var lock = LockService.getScriptLock();\n  lock.waitLock(15000);\n  try { return handle_(q); } finally { lock.releaseLock(); }\n}\nfunction doPost(e) {\n  var out;\n  try { out = run_(JSON.parse(e.postData.contents)); } catch (err) { out = { ok: false, err: String(err) }; }\n  return json_(out);\n}\n// GET 只提供「檢查網址有沒有部署成功」和備援讀取\nfunction doGet(e) {\n  var p = (e && e.parameter) || {};\n  if (p.op === 'list') return json_(run_({ t: p.t, op: 'list' }));\n  return json_({ ok: true, msg: 'hwh-relay' });\n}\n// 選用：執行一次，每小時自動清掉過期的列（不執行也行，每次呼叫時都會順便清）\nfunction installPurgeTrigger() { ScriptApp.newTrigger('purgeNow').timeBased().everyHours(1).create(); }\nfunction purgeNow() {\n  var lock = LockService.getScriptLock();\n  lock.waitLock(15000);\n  try { purge_(sheet_(), Date.now()); } finally { lock.releaseLock(); }\n}\n";
+const APPS_SCRIPT_SRC = "// 查房卡中繼窗口：只收發「密文」，沒有金鑰解不開；請勿手動改 TOKEN 以外的內容\nvar TOKEN = '__TOKEN__';\nvar SHEET_NAME = 'cards';\nvar MAX_CT = 49000; // 儲存格上限 5 萬字\n\nfunction json_(o) {\n  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);\n}\nfunction sheet_() {\n  var ss = SpreadsheetApp.getActiveSpreadsheet();\n  var sh = ss.getSheetByName(SHEET_NAME);\n  if (!sh) {\n    sh = ss.insertSheet(SHEET_NAME);\n    sh.getRange('A:A').setNumberFormat('@');\n    sh.getRange('D:D').setNumberFormat('@');\n    sh.appendRow(['id', 'updated', 'expires', 'ciphertext']);\n  }\n  return sh;\n}\nfunction purge_(sh, now) {\n  var n = sh.getLastRow();\n  if (n < 2) return;\n  var exp = sh.getRange(2, 3, n - 1, 1).getValues();\n  for (var i = exp.length - 1; i >= 0; i--) {\n    if (+exp[i][0] < now) sh.deleteRow(i + 2);\n  }\n}\nfunction findRow_(sh, id) {\n  var n = sh.getLastRow();\n  if (n < 2) return 0;\n  var ids = sh.getRange(2, 1, n - 1, 1).getValues();\n  for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === id) return i + 2;\n  return 0;\n}\nfunction handle_(q) {\n  var now = Date.now();\n  var sh = sheet_();\n  purge_(sh, now);\n  var n = sh.getLastRow();\n  if (q.op === 'put') {\n    if (!/^c[0-9a-f]{16}$/.test(String(q.id || '')) || typeof q.ct !== 'string' || !q.ct || q.ct.length > MAX_CT) return { ok: false, err: 'bad-input' };\n    var ttl = Math.min(Math.max(+q.ttl || 12, 1), 8760); // 最長 1 年；腳本傳 8760＝留到使用者在手機上刪除\n    var row = [q.id, now, now + ttl * 3600000, q.ct];\n    var at = findRow_(sh, q.id);\n    if (at) sh.getRange(at, 1, 1, 4).setValues([row]);\n    else sh.appendRow(row);\n    return { ok: true };\n  }\n  if (q.op === 'list') {\n    // since：只回傳「更新時間比 since 新」的列（手機只下載新的）；沒給 since＝全部。now／n 讓手機知道伺服器時間與總列數\n    var since = +q.since || 0;\n    var meta = n >= 2 ? sh.getRange(2, 1, n - 1, 2).getValues() : [];\n    var out = [];\n    for (var i = 0; i < meta.length; i++) {\n      if (+meta[i][1] > since) out.push({ id: String(meta[i][0]), ts: +meta[i][1], ct: String(sh.getRange(i + 2, 4, 1, 1).getValues()[0][0]) });\n    }\n    return { ok: true, now: now, n: meta.length, rows: out };\n  }\n  if (q.op === 'del') {\n    var d = findRow_(sh, String(q.id || ''));\n    if (d) sh.deleteRow(d);\n    return { ok: true };\n  }\n  if (q.op === 'clear') {\n    if (n >= 2) sh.deleteRows(2, n - 1);\n    return { ok: true };\n  }\n  return { ok: false, err: 'bad-op' };\n}\nfunction run_(q) {\n  if (!q || q.t !== TOKEN) return { ok: false, err: 'auth' };\n  var lock = LockService.getScriptLock();\n  lock.waitLock(15000);\n  try { return handle_(q); } finally { lock.releaseLock(); }\n}\nfunction doPost(e) {\n  var out;\n  try { out = run_(JSON.parse(e.postData.contents)); } catch (err) { out = { ok: false, err: String(err) }; }\n  return json_(out);\n}\n// GET 只提供「檢查網址有沒有部署成功」和備援讀取\nfunction doGet(e) {\n  var p = (e && e.parameter) || {};\n  if (p.op === 'list') return json_(run_({ t: p.t, op: 'list', since: p.since }));\n  return json_({ ok: true, msg: 'hwh-relay' });\n}\n// 選用：執行一次，每小時自動清掉過期的列（不執行也行，每次呼叫時都會順便清）\nfunction installPurgeTrigger() { ScriptApp.newTrigger('purgeNow').timeBased().everyHours(1).create(); }\nfunction purgeNow() {\n  var lock = LockService.getScriptLock();\n  lock.waitLock(15000);\n  try { purge_(sheet_(), Date.now()); } finally { lock.releaseLock(); }\n}\n";
 
 /* ---- nursing ---- */
 /* ===== 護理紀錄 PDF 解析器（純函式，輸入為 pdf.js 的文字項目） =====
@@ -2986,11 +2987,24 @@ function dumpTableRows(t) {
 
 /* 過敏欄位：「無」「無過敏」「NKDA」「無資料」這類「沒有資訊」的列不算，全部都是這類就回傳空陣列（卡片與資料包就不顯示過敏） */
 const NO_ALLERGY = /^(?:無|沒有|無過敏|無已知(?:藥物|食物)?過敏(?:史)?|無資料|查無資料|無紀錄|未知|不詳|尚無|未填|none|nil|nka|nkda|nkfa|na|n\/a|noallerg(?:y|ies)|noknown(?:drug)?allerg(?:y|ies)|-+|0)$/i;
+/* 「一般藥物過敏」「食物過敏紀錄」這類欄位標籤本身不算內容：只有標籤（或標籤＋「無」）的列略過；標籤後面有實際內容（如某種食物）就照常顯示，標籤縮成「食物過敏」 */
+const ALLERGY_LABEL = /^(?:一般)?(?:藥物|其他|特殊)?過敏(?:紀錄|記錄|史|原|資料|項目)?$/;
+const FOOD_LABEL = /^食物過敏(?:紀錄|記錄|史|原|資料|項目)?$/;
 function realAllergies(list) {
-  return (list || []).filter((x) => {
-    const parts = String(x || '').split('|').map((p) => p.replace(/[\s,，、。.;；:：()（）]+/g, '')).filter(Boolean);
-    return parts.length && !parts.every((p) => NO_ALLERGY.test(p));
-  });
+  const nz = (p) => String(p).replace(/[\s,，、。.;；:：()（）]+/g, '');
+  const out = [];
+  for (const x of list || []) {
+    const parts = [];
+    for (const p0 of String(x || '').split('|')) {
+      const p = p0.trim(); if (!p) continue;
+      if (ALLERGY_LABEL.test(nz(p))) continue;
+      parts.push(FOOD_LABEL.test(nz(p)) ? '食物過敏' : p);
+    }
+    while (parts.length && (parts[parts.length - 1] === '食物過敏' || NO_ALLERGY.test(nz(parts[parts.length - 1])))) parts.pop(); // 尾端只剩標籤或「無」
+    if (!parts.length || parts.every((p) => p === '食物過敏' || NO_ALLERGY.test(nz(p)))) continue;
+    out.push(parts.join(' | '));
+  }
+  return out;
 }
 
 function parseTreatments(doc) {
@@ -3210,6 +3224,17 @@ function parseAdmitStart(doc) {
 }
 
 /* 本次住院的科別（首頁就診紀錄 #pvlist 第三欄，和 parseAdmitStart 選同一列）：「TS」→ TS；「胸腔外科(TS)」→ TS；沒有就 null */
+/* 頁面最上面綠色橫幅（ul.jd_menu 第一個 li）：「姓名 病歷號 52歲(生日) 女 A081- 28(住院中) GYN」。只取年齡、科別代碼、狀態；姓名／病歷號／生日一律不讀 */
+function parseBanner(doc) {
+  const cands = [...doc.querySelectorAll('ul.jd_menu li, li')];
+  const li = cands.find((l) => /\d{1,3}\s*(歲|個月|月|週|天)\s*[(（]\d/.test(l.textContent) && l.textContent.length < 300);
+  if (!li) return { age: '', dept: '', status: '' };
+  const t = li.textContent.replace(/\s+/g, ' ');
+  const a = /(\d{1,3})\s*(歲|個月|月|週|天)\s*[(（]\d/.exec(t);
+  const b = /[A-Za-z]\d{2,4}\s*-\s*\d+\s*[(（]([^)）]*)[)）]\s*([A-Za-z0-9]{1,8})?/.exec(t);
+  return { age: a ? a[1] + a[2] : '', dept: b && b[2] ? b[2] : '', status: b ? b[1] : '' };
+}
+
 function parseAdmitDept(doc) {
   const t = doc.querySelector('#pvlist');
   if (!t) return null;
@@ -3645,7 +3670,7 @@ function renderTreat(t) {
   let s = mdTable(['生效／建立日期（★＝24 小時內）', '處置', '別名', '內容註記', '頻次', '狀態'], (t.items || []).slice(0, 30).map((r) => [(isRecent(r.date) ? '★' : '') + r.date, r.name, r.alias, r.note, r.freq, r.status]));
   if (t.diagnoses && t.diagnoses.length) s += '\n\n住院診斷\n' + t.diagnoses.map((x) => '- ' + x).join('\n');
   const al = realAllergies(t.allergies);
-  if (al.length) s += '\n\n過敏\n' + al.map((x) => '- ' + x).join('\n');
+  s += al.length ? '\n\n過敏\n' + al.map((x) => '- ' + x).join('\n') : '\n\n過敏：無';
   return s;
 }
 
@@ -3755,6 +3780,7 @@ function buildPack(alias, mods, opts) {
   parts.push('## 請 Claude 協助\n' + (PROMPTS[mode] || PROMPTS.A).replace('{alias}', alias));
   parts.push('## 資料');
   let admitD = null;
+  if (M.admit && (M.admit.age || M.admit.dept)) parts.push(['年齡：' + (M.admit.age || ''), M.admit.dept ? '科別：' + M.admit.dept : ''].filter((x) => !/：$/.test(x) && x).join('　'));
   if (M.admit && M.admit.start) {
     admitD = new Date(M.admit.start.replace(/\//g, '-').replace(' ', 'T') + ':00');
     const dn = Math.floor((Date.now() - admitD.getTime()) / 86400000) + 1;
@@ -4009,62 +4035,126 @@ function niceTicks(lo, hi, want) {
   for (let v = a; v <= b + step * 1e-6; v += step) out.push(Math.round(v * 1000) / 1000);
   return out;
 }
-function vitalZoomSvg(card, key, narrow) {
-  const d = VZ[key];
-  if (!d) return '';
+/* 量測時間分「群」：相鄰兩點相隔太久（超過 3 小時，且超過中位間隔的 4 倍）的空檔不畫，改成兩條波浪線＋「省略」；c＝省略空檔後的連續座標（分鐘） */
+function vzClusters(times) {
+  const T = [...new Set(times)].sort((a, b) => a - b);
+  const gaps = []; for (let i = 1; i < T.length; i++) gaps.push(T[i] - T[i - 1]);
+  const med = gaps.length ? gaps.slice().sort((a, b) => a - b)[Math.floor(gaps.length / 2)] : 0;
+  const lim = Math.max(180, med * 4);
+  const PAD = 10; const MINL = 60;
+  const cl = []; let cs = 0; let a = T[0]; let b = T[0];
+  const push = () => { const real = b - a + 2 * PAD; const len = Math.max(real, MINL); cl.push({ t0: a - PAD - (len - real) / 2, len, c0: cs }); cs += len; };
+  for (let i = 1; i < T.length; i++) { if (T[i] - T[i - 1] > lim) { push(); a = T[i]; } b = T[i]; }
+  push();
+  return { cl, C: cs };
+}
+const vzClusterOf = (cl, t) => { for (let k = cl.length - 1; k >= 0; k--) if (t >= cl[k].t0 - 1e-6) return k; return 0; };
+function vzClamp(C, v0, v1) { // 檢視範圍（連續座標）：最少 20 分鐘、最多全部
+  const minSpan = Math.min(C, 20);
+  let span = Math.min(C, Math.max(minSpan, (v1 == null ? C : v1) - (v0 == null ? 0 : v0)));
+  let a = v0 == null ? 0 : v0;
+  a = Math.max(0, Math.min(C - span, a));
+  return { v0: a, v1: a + span };
+}
+const VZG = (narrow) => ({ W: narrow ? 460 : 720, l: 64, r: 16 });
+function vzModel(card, key) {
+  const d = VZ[key]; if (!d) return null;
   const rows = (card[d.src] || []).filter((r) => d.idx.some((i) => nf(r[i]) != null));
-  if (!rows.length) return '<div class="empty">沒有資料</div>';
-  const W = narrow ? 460 : 720; const H = narrow ? 480 : 440; // 手機（窄螢幕）縮小座標寬度，文字放大後才讀得到
-  const P = { l: 64, r: 16, t: 40, b: 70 };
+  if (!rows.length) return null;
+  return Object.assign({ d, rows }, vzClusters(rows.map((r) => r[0])));
+}
+function vitalZoomSvg(card, key, narrow, view) {
+  const m = vzModel(card, key);
+  if (!VZ[key]) return '';
+  if (!m) return '<div class="empty">沒有資料</div>';
+  const { d, rows, cl, C } = m;
+  const G = VZG(narrow); const W = G.W; const H = narrow ? 480 : 440;
+  const P = { l: G.l, r: G.r, t: 40, b: 70 };
   const ts = card.ts;
-  const xmin = Math.min(...rows.map((r) => r[0]));
-  const xmax = Math.max(0, ...rows.map((r) => r[0]));
+  const { v0, v1 } = vzClamp(C, view && view.v0, view && view.v1);
   const lo0 = Math.min(...rows.flatMap((r) => d.idx.map((i) => nf(r[i])).filter((v) => v != null)));
   const hi0 = Math.max(...rows.flatMap((r) => d.idx.map((i) => nf(r[i])).filter((v) => v != null)));
   const pad = Math.max((hi0 - lo0) * 0.12, d.unit === '%' ? 1 : 0.5);
   const yt = niceTicks(lo0 - pad, hi0 + pad, 6);
   const ymin = yt[0]; const ymax = yt[yt.length - 1];
-  const x0 = xmin - (xmax - xmin) * 0.02 - 5;
-  const x1 = xmax + (xmax - xmin) * 0.02 + 5;
-  const xs = (m) => P.l + ((m - x0) / (x1 - x0)) * (W - P.l - P.r);
+  const BW = narrow ? 38 : 40; // 省略空檔的固定寬度
+  const cbs = cl.slice(1).map((k) => k.c0).filter((c) => c > v0 + 1e-6 && c < v1 - 1e-6);
+  const Wp = W - P.l - P.r;
+  const scale = (Wp - cbs.length * BW) / (v1 - v0);
+  const xc = (c) => P.l + (c - v0) * scale + BW * cbs.filter((x) => x <= c + 1e-6).length;
   const ys = (v) => H - P.b - ((v - ymin) / (ymax - ymin)) * (H - P.t - P.b);
   const cols = ['var(--s1)', 'var(--s2)'];
-  let g = '';
-  // y 軸格線與數字
+  let g = `<defs><clipPath id="vzclip"><rect x="${P.l}" y="${P.t - 14}" width="${Wp}" height="${H - P.b - P.t + 14}"/></clipPath><clipPath id="vzclipx"><rect x="${P.l - 20}" y="0" width="${Wp + 40}" height="${H}"/></clipPath></defs>`;
   for (const v of yt) g += `<line x1="${P.l}" x2="${W - P.r}" y1="${ys(v).toFixed(1)}" y2="${ys(v).toFixed(1)}" style="stroke:var(--ln);stroke-width:1"/><text x="${P.l - 8}" y="${(ys(v) + 5).toFixed(1)}" text-anchor="end" style="fill:var(--tx2);font-size:18px">${cEsc(f1(v))}</text>`;
-  // x 軸：每天 00:00 粗線＋日期，其餘依範圍 3／6／12 小時一格
-  const spanH = (x1 - x0) / 60;
-  const stepMin = (narrow ? (spanH <= 30 ? 6 : 12) : (spanH <= 30 ? 3 : spanH <= 56 ? 6 : 12)) * 60;
-  const tz = -new Date((ts + x0) * 60000).getTimezoneOffset(); // 刻度對齊「當地時間」的整點，每天 00:00 才會落在日期線上
-  const tStart = Math.ceil((ts + x0 + tz) / stepMin) * stepMin - tz;
-  for (let m = tStart; m <= ts + x1; m += stepMin) {
-    const x = xs(m - ts);
-    const dt = new Date(m * 60000);
-    const mid = dt.getHours() === 0 && dt.getMinutes() === 0;
-    g += `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${P.t - 6}" y2="${H - P.b}" style="stroke:var(--ln);stroke-width:${mid ? 2 : 1};${mid ? '' : 'stroke-dasharray:3 4;'}"/>`;
-    g += `<text x="${x.toFixed(1)}" y="${H - P.b + 24}" text-anchor="middle" style="fill:${mid ? 'var(--tx)' : 'var(--tx2)'};font-size:18px;${mid ? 'font-weight:700' : ''}">${mid ? cEsc(fmtDay(m)) : two(dt.getHours()) + ':00'}</text>`;
-  }
-  g += `<line x1="${P.l}" x2="${W - P.r}" y1="${H - P.b}" y2="${H - P.b}" style="stroke:var(--tx2);stroke-width:1.5"/><line x1="${P.l}" x2="${P.l}" y1="${P.t - 6}" y2="${H - P.b}" style="stroke:var(--tx2);stroke-width:1.5"/>`;
-  g += `<text x="${(P.l + W - P.r) / 2}" y="${H - 8}" text-anchor="middle" style="fill:var(--tx2);font-size:18px">${narrow ? '時間（粗線＝每天 00:00）' : '時間（粗線＝每天 00:00，標月/日；細線標小時）'}</text>`;
-  g += `<text transform="translate(18 ${(P.t + H - P.b) / 2}) rotate(-90)" text-anchor="middle" style="fill:var(--tx2);font-size:18px">${cEsc(d.label)}（${cEsc(d.unit)}）</text>`;
-  const labelPts = rows.length <= (narrow ? 14 : 28);
-  d.idx.forEach((i, k) => {
-    const c = cols[k] || cols[0];
-    const pts = rows.map((r) => [r[0], nf(r[i])]).filter((p) => p[1] != null);
-    const segs = [];
-    let cur = [];
-    let prev = null;
-    for (const p of pts) { if (prev && p[0] - prev[0] > 12 * 60) { segs.push(cur); cur = []; } cur.push(p); prev = p; } // 中間斷超過 12 小時不連線
-    if (cur.length) segs.push(cur);
-    for (const sg of segs) if (sg.length > 1) g += `<polyline fill="none" style="stroke:${c};stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round" points="${sg.map((p) => `${xs(p[0]).toFixed(1)},${ys(p[1]).toFixed(1)}`).join(' ')}"/>`;
-    for (const p of pts) {
-      g += `<circle cx="${xs(p[0]).toFixed(1)}" cy="${ys(p[1]).toFixed(1)}" r="4.5" style="fill:${c};stroke:var(--bg);stroke-width:1.5"/>`;
-      if (labelPts) g += `<text x="${xs(p[0]).toFixed(1)}" y="${(ys(p[1]) + (d.idx.length === 2 && k === 1 ? 22 : -10)).toFixed(1)}" text-anchor="middle" style="fill:var(--tx);font-size:15px;font-variant-numeric:tabular-nums">${cEsc(f1(p[1]))}</text>`;
+  // x 軸：每群各自畫時間刻度（每天 00:00 粗線＋日期；刻度密度依目前縮放）
+  const steps = [1, 2, 5, 10, 15, 30, 60, 120, 180, 360, 720, 1440];
+  const step = steps.find((s) => s * scale >= (narrow ? 62 : 72)) || 1440;
+  let g2 = '';
+  cl.forEach((k, ki) => {
+    const ca = Math.max(k.c0, v0); const cb = Math.min(k.c0 + k.len, v1);
+    if (cb <= ca) return;
+    const ra = k.t0 + (ca - k.c0); const rb = k.t0 + (cb - k.c0);
+    const tz = -new Date((ts + ra) * 60000).getTimezoneOffset();
+    const first = Math.ceil((ts + ra + tz) / step) * step - tz;
+    let n = 0;
+    for (let a = first; a <= ts + rb + 1e-6; a += step) {
+      const x = xc(k.c0 + (a - ts - k.t0));
+      const dt = new Date(a * 60000);
+      const mid = dt.getHours() === 0 && dt.getMinutes() === 0;
+      g2 += `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${P.t - 6}" y2="${H - P.b}" style="stroke:var(--ln);stroke-width:${mid ? 2 : 1};${mid ? '' : 'stroke-dasharray:3 4;'}"/>`;
+      const lab = mid ? fmtDay(a) : step >= 60 && dt.getMinutes() === 0 ? two(dt.getHours()) + ':00' : two(dt.getHours()) + ':' + two(dt.getMinutes());
+      g2 += `<text x="${x.toFixed(1)}" y="${H - P.b + 22}" text-anchor="middle" style="fill:${mid ? 'var(--tx)' : 'var(--tx2)'};font-size:17px;${mid ? 'font-weight:700' : ''}">${cEsc(lab)}</text>`;
+      if (!mid && n === 0) g2 += `<text x="${x.toFixed(1)}" y="${H - P.b + 41}" text-anchor="middle" style="fill:var(--tx2);font-size:14px">${cEsc(fmtDay(a))}</text>`;
+      n++;
     }
   });
+  g += `<g clip-path="url(#vzclipx)">${g2}</g>`;
+  // 省略的空檔：底色遮住格線，畫兩條波浪線，中間標省略多久
+  const wave = (x) => { let s = `M${x.toFixed(1)},${P.t - 6}`; for (let y = P.t - 6, i = 0; y < H - P.b; y += 12, i++) s += i === 0 ? ' q 4 6 0 12' : ' t 0 12'; return `<path d="${s}" fill="none" style="stroke:var(--tx2);stroke-width:1.6"/>`; };
+  cl.slice(1).forEach((k, i) => {
+    if (!(k.c0 > v0 + 1e-6 && k.c0 < v1 - 1e-6)) return;
+    const xb = xc(k.c0) - BW / 2;
+    const prev = cl[i]; const gapMin = Math.round(k.t0 - (prev.t0 + prev.len));
+    const dur = gapMin >= 1440 ? Math.floor(gapMin / 1440) + '天' + (Math.round((gapMin % 1440) / 60) ? Math.round((gapMin % 1440) / 60) + '小時' : '') : gapMin >= 60 ? Math.round(gapMin / 60) + '小時' : gapMin + '分';
+    g += `<rect x="${(xb - BW / 2 + 1).toFixed(1)}" y="${P.t - 8}" width="${BW - 2}" height="${H - P.b - P.t + 8}" style="fill:var(--bg)"/>${wave(xb - 14)}${wave(xb + 14)}<text transform="translate(${xb.toFixed(1)} ${((P.t + H - P.b) / 2).toFixed(1)}) rotate(-90)" text-anchor="middle" style="fill:var(--tx2);font-size:13px">省略 ${cEsc(dur)}</text>`;
+  });
+  g += `<line x1="${P.l}" x2="${W - P.r}" y1="${H - P.b}" y2="${H - P.b}" style="stroke:var(--tx2);stroke-width:1.5"/><line x1="${P.l}" x2="${P.l}" y1="${P.t - 6}" y2="${H - P.b}" style="stroke:var(--tx2);stroke-width:1.5"/>`;
+  g += `<text x="${(P.l + W - P.r) / 2}" y="${H - 8}" text-anchor="middle" style="fill:var(--tx2);font-size:16px">${narrow ? '時間（粗線＝00:00；波浪＝省略）' : '時間（粗線＝每天 00:00；波浪＝省略沒有數據的時段）'}</text>`;
+  g += `<text transform="translate(18 ${(P.t + H - P.b) / 2}) rotate(-90)" text-anchor="middle" style="fill:var(--tx2);font-size:18px">${cEsc(d.label)}（${cEsc(d.unit)}）</text>`;
+  // 資料點與連線（空檔不連線）；數字只標不會重疊的：最近一筆、最高、最低優先，其餘放大後才會冒出來
+  const dense = rows.length > 40;
+  const labels = [];
+  const gl = [];
+  d.idx.forEach((i, k) => {
+    const c = cols[k] || cols[0];
+    const pts = rows.map((r) => ({ t: r[0], v: nf(r[i]) })).filter((p) => p.v != null).sort((a, b) => a.t - b.t);
+    const cpos = (t) => { const kk = cl[vzClusterOf(cl, t)]; return kk.c0 + (t - kk.t0); };
+    const segs = []; let cur = []; let pk = -1;
+    for (const p of pts) { const ci = vzClusterOf(cl, p.t); if (cur.length && ci !== pk) { segs.push(cur); cur = []; } cur.push(p); pk = ci; }
+    if (cur.length) segs.push(cur);
+    for (const sg of segs) if (sg.length > 1) gl.push(`<polyline fill="none" style="stroke:${c};stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round" points="${sg.map((p) => `${xc(cpos(p.t)).toFixed(1)},${ys(p.v).toFixed(1)}`).join(' ')}"/>`);
+    const vmax = Math.max(...pts.map((p) => p.v)); const vmin = Math.min(...pts.map((p) => p.v));
+    pts.forEach((p, pi) => {
+      const cc = cpos(p.t);
+      if (cc < v0 - 2 || cc > v1 + 2) return;
+      const x = xc(cc); const y = ys(p.v);
+      gl.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${dense ? 3.6 : 4.5}" style="fill:${c};stroke:var(--bg);stroke-width:1.5"/>`);
+      const pr = pi === pts.length - 1 ? 0 : p.v === vmax ? 1 : p.v === vmin ? 2 : 3 + (pts.length - pi) * 1e-3;
+      labels.push({ x, y: y + (d.idx.length === 2 && k === 1 ? 22 : -10), txt: f1(p.v), pr });
+    });
+  });
+  g += `<g clip-path="url(#vzclip)">${gl.join('')}</g>`;
+  const taken = [];
+  for (const L of labels.sort((a, b) => a.pr - b.pr)) {
+    const w = L.txt.length * 9 + 6;
+    const r = { x0: L.x - w / 2, x1: L.x + w / 2, y0: L.y - 14, y1: L.y + 4 };
+    if (r.x0 < P.l - 4 || r.x1 > W - P.r + 4 || taken.some((t) => r.x0 < t.x1 && r.x1 > t.x0 && r.y0 < t.y1 && r.y1 > t.y0)) continue;
+    taken.push(r);
+    g += `<text x="${L.x.toFixed(1)}" y="${L.y.toFixed(1)}" text-anchor="middle" style="fill:var(--tx);font-size:15px;font-variant-numeric:tabular-nums">${cEsc(L.txt)}</text>`;
+  }
   if (d.idx.length === 2) d.names.forEach((nm, k) => { g += `<circle cx="${P.l + 10 + k * 110}" cy="16" r="6" style="fill:${cols[k]}"/><text x="${P.l + 22 + k * 110}" y="22" style="fill:var(--tx);font-size:18px">${cEsc(nm)}</text>`; });
-  const lastP = rows[rows.length - 1];
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${cEsc(d.label)}放大趨勢圖" style="width:100%;height:auto;max-height:78vh;display:block">${g}</svg><div class="sub" style="margin-top:4px">最近一筆：${cEsc(fmtMin(ts + lastP[0]))}　${d.idx.map((i) => cEsc(f1(nf(lastP[i])))).join(' / ')} ${cEsc(d.unit)}　·　共 ${rows.length} 筆</div>`;
+  const lastP = rows.reduce((a, b) => (b[0] > a[0] ? b : a));
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${cEsc(d.label)}放大趨勢圖" style="width:100%;height:auto;max-height:70vh;display:block;touch-action:pan-y;user-select:none;-webkit-user-select:none">${g}</svg><div class="sub" style="margin-top:4px">最近一筆：${cEsc(fmtMin(ts + lastP[0]))}　${d.idx.map((i) => cEsc(f1(nf(lastP[i])))).join(' / ')} ${cEsc(d.unit)}　·　共 ${rows.length} 筆</div>`;
 }
 
 /* ===== 檢驗項目放大圖：x＝每次抽血時間（依實際時間間隔排），y＝數值；偏高紅、偏低綠；下方列出每次的原始數值（含非數字結果） ===== */
@@ -4104,6 +4194,47 @@ function labZoomSvg(card, ti, ri, narrow) {
   }
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${cEsc(r[0])}趨勢圖" style="width:100%;height:auto;max-height:60vh;display:block">${g}</svg>${list}`;
 }
+/* 生命徵象放大圖的橫軸縮放／平移：按鈕、滑鼠滾輪、雙指縮放、單指／滑鼠拖曳；每次操作就用新的檢視範圍重畫 */
+function wireVzZoom(ov, card, key, narrow, C) {
+  const box = ov.querySelector('.vzbox'); if (!box) return;
+  const G = VZG(narrow); const minSpan = Math.min(C, 20);
+  let view = vzClamp(C, 0, C);
+  const setView = (a, b) => { view = vzClamp(C, a, b); box.innerHTML = vitalZoomSvg(card, key, narrow, view); };
+  const zoomAt = (f, u) => { const span = view.v1 - view.v0; const ns = Math.min(C, Math.max(minSpan, span / f)); const anchor = view.v0 + u * span; setView(anchor - u * ns, anchor - u * ns + ns); };
+  const uOf = (cx) => { const r = box.getBoundingClientRect(); const x = ((cx - r.left) / Math.max(1, r.width)) * G.W; return Math.max(0, Math.min(1, (x - G.l) / (G.W - G.l - G.r))); };
+  const panBy = (fr) => { const span = view.v1 - view.v0; setView(view.v0 + span * fr, view.v1 + span * fr); };
+  ov.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-vzb]'); if (!b) return;
+    const k = b.getAttribute('data-vzb');
+    if (k === 'a') setView(0, C); else if (k === 'i') zoomAt(1.8, 0.5); else if (k === 'o') zoomAt(1 / 1.8, 0.5); else if (k === 'l') panBy(-0.4); else if (k === 'r') panBy(0.4);
+  });
+  box.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) panBy(e.deltaX > 0 ? 0.15 : -0.15); else zoomAt(e.deltaY < 0 ? 1.25 : 0.8, uOf(e.clientX));
+  }, { passive: false });
+  const ptrs = new Map(); let g0 = null;
+  const base = () => {
+    const a = [...ptrs.values()]; const span = view.v1 - view.v0;
+    if (a.length === 1) g0 = { mode: 'pan', x: a[0], v0: view.v0, span };
+    else if (a.length >= 2) { const u = uOf((a[0] + a[1]) / 2); g0 = { mode: 'pinch', d: Math.max(8, Math.abs(a[0] - a[1])), span, u, anchor: view.v0 + u * span }; }
+    else g0 = null;
+  };
+  box.addEventListener('pointerdown', (e) => { ptrs.set(e.pointerId, e.clientX); try { box.setPointerCapture(e.pointerId); } catch (err) { /* 沒關係 */ } base(); });
+  box.addEventListener('pointermove', (e) => {
+    if (!ptrs.has(e.pointerId) || !g0) return;
+    ptrs.set(e.pointerId, e.clientX);
+    const a = [...ptrs.values()];
+    if (g0.mode === 'pan' && a.length === 1) {
+      const r = box.getBoundingClientRect(); const per = g0.span / Math.max(1, (r.width * (G.W - G.l - G.r)) / G.W);
+      setView(g0.v0 - (a[0] - g0.x) * per, g0.v0 - (a[0] - g0.x) * per + g0.span);
+    } else if (g0.mode === 'pinch' && a.length >= 2) {
+      const ns = Math.min(C, Math.max(minSpan, g0.span / (Math.max(8, Math.abs(a[0] - a[1])) / g0.d)));
+      setView(g0.anchor - g0.u * ns, g0.anchor - g0.u * ns + ns);
+    }
+  });
+  const up = (e) => { ptrs.delete(e.pointerId); base(); };
+  box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
+}
 /* 在 root 底下，點「.cell[data-vz]」就開放大圖（蓋滿畫面，點空白處或「關閉」關掉）。重複呼叫同一個 root 只會綁一次 */
 function bindVitalZoom(root, getCard) {
   if (!root || root.__vz) return;
@@ -4114,7 +4245,7 @@ function bindVitalZoom(root, getCard) {
     if (!card || !key) return;
     const isLab = cell.hasAttribute('data-lz');
     const narrow = typeof innerWidth === 'number' && innerWidth < 600;
-    let title; let body;
+    let title; let body; let wireNow = 0;
     if (isLab) {
       const [ti, ri] = key.split('.').map(Number);
       const tb = (card.labs || [])[ti]; const r = tb && tb.r[ri];
@@ -4123,7 +4254,12 @@ function bindVitalZoom(root, getCard) {
     } else {
       const d = VZ[key];
       title = `${card.a} · ${d ? d.label : ''}（過去 3 天）`;
-      body = vitalZoomSvg(card, key, narrow);
+      const vm = vzModel(card, key);
+      const bs = 'font:inherit;border:1px solid var(--ln);background:var(--bg2);color:var(--tx);border-radius:10px;padding:4px 12px;min-width:40px';
+      body = vm && vm.C > 20.5
+        ? `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0"><button type="button" data-vzb="l" style="${bs}" aria-label="往前">◀</button><button type="button" data-vzb="o" style="${bs}" aria-label="縮小">－</button><button type="button" data-vzb="i" style="${bs}" aria-label="放大">＋</button><button type="button" data-vzb="r" style="${bs}" aria-label="往後">▶</button><button type="button" data-vzb="a" style="${bs}">全部</button><span class="sub">雙指／滾輪縮放，左右拖曳平移</span></div><div class="vzbox" style="touch-action:pan-y">${vitalZoomSvg(card, key, narrow)}</div>`
+        : vitalZoomSvg(card, key, narrow);
+      if (vm && vm.C > 20.5) wireNow = vm.C;
     }
     const dark = typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme:dark)').matches;
     const ov = document.createElement('div');
@@ -4135,6 +4271,7 @@ function bindVitalZoom(root, getCard) {
     ov.addEventListener('click', (e) => { if (e.target === ov || (e.target.closest && e.target.closest('.vzx'))) close(); });
     document.addEventListener('keydown', onKey, true);
     (document.body || document.documentElement).appendChild(ov);
+    if (wireNow) wireVzZoom(ov, card, key, narrow, wireNow);
   };
   const SELZ = '.cell[data-vz],tr[data-lz]';
   root.addEventListener('click', (e) => { const c = e.target.closest && e.target.closest(SELZ); if (c && root.contains(c)) open(c); });
@@ -4185,7 +4322,7 @@ function renderCardHTML(card, layout) {
   let cur = '_';
   const S = (id) => { cur = id; };
   const P = (x) => { (parts[cur] = parts[cur] || []).push(x); };
-  h.push(`<div class="hd"><span class="bed">${cEsc(card.a)}</span>${lay.nots ? '' : `<span class="sub">資料擷取於 ${cEsc(fmtMin(card.ts))}</span>`}</div>`);
+  h.push(`<div class="hd"><span><span class="bed">${cEsc(card.a)}</span>${card.ag ? ` <span class="sub">${cEsc(card.ag)}</span>` : ''}</span>${lay.nots ? '' : `<span class="sub">資料擷取於 ${cEsc(fmtMin(card.ts))}</span>`}</div>`);
 
   h.push('<div class="leg"><i style="color:var(--hi)">紅字</i>＝偏高　<i style="color:var(--lo)">綠字</i>＝偏低　<span class="tag">新</span>底色＝近 24 小時內開立／開始，或醫囑執行中</div>');
 S('hw');
@@ -4193,8 +4330,8 @@ S('hw');
 S('hn');
   if (card.hn) P('<h2>住院註記提示</h2><div class="pre" style="padding-left:0">' + cEsc(card.hn) + '</div>');
 S('al');
-  if (card.al && card.al.length) {
-    P('<h2>過敏</h2>' + card.al.map((a) => `<div class="allergy">${cEsc(a)}</div>`).join(''));
+  if (card.al) { // 有擷取處置但沒有（藥物）過敏 → 只顯示「無」
+    P('<h2>過敏</h2>' + (card.al.length ? card.al.map((a) => `<div class="allergy">${cEsc(a)}</div>`).join('') : '<div class="sub">無</div>'));
   }
 S('dx');
   if (card.dx && card.dx.length) P('<h2>住院診斷</h2>' + card.dx.map((d) => `<div style="font-size:13px">${cEsc(d)}</div>`).join(''));
@@ -4416,8 +4553,8 @@ async function cloudRowBytes(keys, row) { // 解開一列 → 明文位元組
 }
 const MEMO_MAGIC = 'HM1\n';
 const isMemoBytes = (u) => u.length > 8 && u[0] === 0x48 && u[1] === 0x4d && u[2] === 0x31 && u[3] === 0x0a;
-async function cloudPull(cfg, keys, send) {
-  const r = await send({ t: cfg.t, op: 'list' });
+async function cloudPull(cfg, keys, send, since) { // since：只要比這個時間新的列（舊版窗口不認得，會回全部，照樣能用）
+  const r = await send({ t: cfg.t, op: 'list', since: since || 0 });
   if (!r || !r.ok) throw new Error('讀取失敗：' + ((r && r.err) || '無回應'));
   const cards = []; const chunks = [];
   let bad = 0;
@@ -4434,7 +4571,7 @@ async function cloudPull(cfg, keys, send) {
       cards.push(card);
     } catch (e) { bad++; }
   }
-  return { cards, memos: await memoAssemble(chunks), bad, total: (r.rows || []).length };
+  return { cards, memos: await memoAssemble(chunks), bad, total: typeof r.n === 'number' ? r.n : (r.rows || []).length, now: typeof r.now === 'number' ? r.now : 0, incr: !!(since && typeof r.now === 'number') };
 }
 /* ----- 筆記同步：每位病人一份「筆記包」{ a, note:{html,ts}, ink:{strokes,marks,h,ts,cleared} }，壓縮、加密後切成 ≤ 28000 位元組的片段，各存一列 ----- */
 const MEMO_MAX_PIECES = 20;
@@ -4718,6 +4855,7 @@ function buildCard(alias, M, now, opts) {
   if (M.hw && M.hw.rows && M.hw.rows.length) { const r = M.hw.rows[M.hw.rows.length - 1]; card.hw = [cNum(r.h), cNum(r.w), cNum(r.bmi), cNum(r.bsa), (r.t || '').slice(0, 10)]; }
   if (M.hint && M.hint.text) card.hn = cutNL(M.hint.text, L(1500));
   if (M.admit && M.admit.dept) card.dp = cut(M.admit.dept, 8); // 住院科別
+  if (M.admit && M.admit.age) card.ag = cut(M.admit.age, 6); // 年齡（如 52歲）
   if (M.treat) {
     card.dx = (M.treat.diagnoses || []).slice(0, 12).map((x) => cut(x, 300));
     card.al = realAllergies(M.treat.allergies).slice(0, 8).map((x) => cut(x, 200)); // 全部是「無／NKDA」這類沒有資訊的列就是空陣列，卡片不顯示過敏
@@ -5201,7 +5339,7 @@ const stepItem = (sid) => (sid.startsWith('cum:') ? 'labs' : sid === 'spo2' ? 't
  * 腳本只允許點「查詢類」按鈕（選單、查詢、翻頁、開子系統的入口），
  * 任何標籤含編輯／刪除／DC／送出／開立／簽／帶入／清除…的元素一律拒絕。 */
 const DENY_RE = /編輯|Ditto|刪除|DC|停藥|送出|確定|儲存|開立|簽|帶入|清除|新增|組套|移除|列印|登出|離開|取消/;
-const ALLOW_LABELS = new Set(['TPR', '生命徵象', '一般報告', '查詢', '住院處方', '檢查驗醫囑', '治療處置', '病程紀錄', '護理紀錄PDF', '紀錄整合查詢', '第一頁', '前一頁', '下一頁', '最後頁', '顯示一天', '顯示三天', '顯示七天', '重新整理', '連結NIS', '護理紀錄', '手術紀錄', '手術紀錄明細', '住院病摘', '住院病摘明細', '出院病摘', '出院病摘明細', '門診紀錄', '門診明細', '急診紀錄', '急診明細']);
+const ALLOW_LABELS = new Set(['TPR', '生命徵象', '一般報告', '查詢', '住院處方', '檢查驗醫囑', '治療處置', '病程紀錄', '護理紀錄PDF', '紀錄整合查詢', '第一頁', '前一頁', '下一頁', '最後頁', '顯示一天', '顯示三天', '顯示七天', '重新整理', '連結NIS', '護理紀錄', '手術紀錄', '手術紀錄明細', '住院病摘', '住院病摘明細','住院病歷', '出院病摘', '出院病摘明細', '門診紀錄', '門診明細', '急診紀錄', '急診明細']);
 function safeClick(el, label) {
   const txt = norm(el.value || el.textContent || el.title || '');
   if (DENY_RE.test(txt) || DENY_RE.test(label)) throw new Error('已阻擋：' + (txt || label));
@@ -5217,7 +5355,20 @@ function getCurrent() {
   return c && Date.now() - c.ts < 6 * 3600 * 1000 ? c : null;
 }
 const setCurrent = (c) => GM_setValue(K_CUR, c);
-const getData = (alias) => GM_getValue(K_DATA + alias, { modules: {}, updated: 0 });
+/* 多個分頁（主頁＋醫囑／處置／處方／病程子頁）各自「讀整份→改一個模組→整份寫回」，兩邊幾乎同時寫會互相蓋掉（某個模組存了又不見，也沒有錯誤訊息）。
+ * 所以每個模組另外存一份備份（hwh:bak:病人:模組），讀取時把「比主資料新、或主資料裡不見了」的備份補回去。 */
+const K_BAK = 'hwh:bak:';
+const getData = (alias) => {
+  const d = GM_getValue(K_DATA + alias, { modules: {}, updated: 0 });
+  try {
+    for (const k of GM_listValues()) {
+      if (!k.startsWith(K_BAK + alias + '|')) continue;
+      const m = GM_getValue(k, null); const key = k.slice((K_BAK + alias + '|').length);
+      if (m && m.ts && (!d.modules[key] || d.modules[key].ts < m.ts)) { d.modules[key] = m; d.updated = Math.max(d.updated || 0, m.ts); }
+    }
+  } catch (e) { /* 沒有 GM_listValues 的環境就只用主資料 */ }
+  return d;
+};
 /* 存進模組前，所有文字再過一次「醫療人員姓名」遮蔽（報告醫師、Reported By、治療處置註記的醫師姓名／燈號、DOC 代碼…）；主刀欄（surgeon）原樣保留 */
 function staffDeep(o, key) {
   if (typeof o === 'string') return key === 'surgeon' ? o : scrubStaff(o).replace(/\s*\b[A-Z]{1,3}\d{16,}\b/g, ''); // 後面這段：HIS 內部流水號（如飲食醫囑名稱後的 GL0000…）
@@ -5230,10 +5381,12 @@ function saveModule(alias, key, payload) {
   d.modules[key] = Object.assign({ ts: Date.now() }, staffDeep(payload, ''));
   d.updated = Date.now();
   GM_setValue(K_DATA + alias, d);
+  GM_setValue(K_BAK + alias + '|' + key, d.modules[key]);
 }
 function purgeStale() {
   const ttl = cfg().ttlHours * 3600 * 1000;
   for (const k of GM_listValues()) {
+    if (k.startsWith(K_BAK)) { const m = GM_getValue(k, null); if (!m || Date.now() - (m.ts || 0) > ttl) GM_deleteValue(k); continue; }
     if (k.startsWith(K_DATA)) {
       const d = GM_getValue(k, null);
       if (!d || Date.now() - (d.updated || 0) > ttl) GM_deleteValue(k);
@@ -5241,7 +5394,7 @@ function purgeStale() {
   }
 }
 function clearAll() {
-  for (const k of GM_listValues()) if (k.startsWith('hwh:data:') || k.startsWith('hwh:autoDone:') || k === K_CUR) GM_deleteValue(k);
+  for (const k of GM_listValues()) if (k.startsWith('hwh:data:') || k.startsWith(K_BAK) || k.startsWith('hwh:autoDone:') || k === K_CUR) GM_deleteValue(k);
   try { sessionStorage.removeItem('hwh:q'); } catch (e) { /* ignore */ }
 }
 
@@ -5374,7 +5527,7 @@ function emrSteps(c) {
     ready: () => true, // 首頁方框本來就在頁面上（切到別的分頁也還在 DOM），不用點任何東西
     capture(alias) {
       const t = parseAdmitHint(document);
-      if (t === null) { const d = getData(alias); if (d.modules.hint) { delete d.modules.hint; GM_setValue(K_DATA + alias, d); } return; } // 這位病人首頁沒有這個方框
+      if (t === null) { const d = getData(alias); if (d.modules.hint) { delete d.modules.hint; GM_setValue(K_DATA + alias, d); GM_deleteValue(K_BAK + alias + '|hint'); } return; } // 這位病人首頁沒有這個方框
       saveModule(alias, 'hint', { text: scrubText(t, phiFromTitle()).slice(0, 4000) });
     },
   });
@@ -5384,7 +5537,7 @@ function emrSteps(c) {
       for (const lb of ['檢查驗醫囑', '治療處置', '住院處方', '病程紀錄']) {
         if (!runOn(SUB_ROUTE[lb])) continue; // 這個套餐沒勾的子頁不開
         const b = homeBtn(lb);
-        if (b) { markSub(lb); safeClick(b, lb); await sleep(1200); } // 先用短間隔；收集結束時缺的子頁會再用較長間隔補抓
+        if (b) { markSub(lb); safeClick(b, lb); await sleep(600); } // 先用短間隔；收集結束時缺的子頁會再用較長間隔補抓
       }
     },
   });
@@ -5454,7 +5607,7 @@ function emrSteps(c) {
     steps.push({
       id: 'cum:' + label, label,
       // 選單文字會先換、表格內容晚一點才換：要確認欄位組合和上一個項目不同
-      ready: () => !!activeRoot(document).querySelector('#resdtable') && selectedText(activeRoot(document).querySelector('#resdtype')) === label && sigOf() !== sessionStorage.getItem('hwh:lastSig'),
+      ready: () => { const r = activeRoot(document); if (!r.querySelector('#resdtable') || sigOf() === sessionStorage.getItem('hwh:lastSig')) return false; if (selectedText(r.querySelector('#resdtype')) === label) return true; return label === '(累積)CBC' && /WBC/.test(sigOf()) && /HGB/.test(sigOf()); }, // 實測：點選單後表格換成 CBC 欄位，下拉選單仍停在 SMAC，只看選單文字會一直等不到 → CBC 改看欄位（WBC／HGB）
       capture(alias) {
         const t = parseCumulative(document);
         if (!t) throw new Error('解析失敗：' + label);
@@ -5570,17 +5723,13 @@ function emrSteps(c) {
    * 放在出院病摘之後：如果最新一篇住院病摘的入院日期，就是剛讀到的最新出院病摘的入院日期（同一次入院），出院病摘已經涵蓋，就不再讀。 */
   const ID_OTHER = /^(dislist|disdetail|opdlist|opddetail|erlist|erndetail|ernlist|reslist|createListTable)$/i;
   const adList = (root) => {
-    for (const el of root.querySelectorAll('[id]')) {
-      if (!/list$/i.test(el.id) || ID_OTHER.test(el.id)) continue;
-      const rows = [...el.querySelectorAll('tr')].filter((tr) => tr.querySelector('a') && datesIn(norm(tr.textContent)).length);
-      if (rows.length) return { el, rows };
-    }
+    { const el = root.querySelector('#admlist'); if (el) { const rows = [...el.querySelectorAll('tr')].filter((tr) => tr.querySelector('a') && datesIn(norm(tr.textContent)).length); if (rows.length) return { el, rows }; } } // 實測：清單 #admlist（住院日期｜科別），內文 #admnote > fieldset > pre
     return null;
   };
-  const adBoxSel = (root) => { const el = [...root.querySelectorAll('[id]')].find((e) => /detail$/i.test(e.id) && !ID_OTHER.test(e.id)); return el ? '#' + (window.CSS && CSS.escape ? CSS.escape(el.id) : el.id) : ''; };
+  const adBoxSel = (root) => { if (root.querySelector('#admnote')) return '#admnote'; const el = null; return el ? '#' + (window.CSS && CSS.escape ? CSS.escape(el.id) : el.id) : ''; };
   steps.push({
     id: 'admission', label: '住院病摘',
-    ready: () => { const r = activeRoot(document); return !r.querySelector('#dislist') && !r.querySelector('#opdlist') && !!adList(r); },
+    ready: () => { const r = activeRoot(document); return !!r.querySelector('#admnote') && !!adList(r); }, // 只認「入院病摘清單」#admlist＋內文區 #admnote（以前用通用偵測，前一頁（一般報告）的清單就被當成已就緒，選單根本沒點）
     capture() {},
     async after(alias) {
       const root = activeRoot(document);
@@ -5601,7 +5750,7 @@ function emrSteps(c) {
       if (runOn('discharge') && dc && dc.ts >= runTs && dc.admit && x.admit === dc.admit) { saveModule(alias, 'admission', { skip: 'same', admit: dc.admit }); return; } // 清單上看不出入院日期時，讀完內文再核對一次
       saveModule(alias, 'admission', scrubDeep(x, phiFromTitle()));
     },
-    trigger() { const a = menuLink('住院病摘'); if (!a) throw new Error('找不到「住院病摘」選單'); safeClick(a, '住院病摘'); },
+    trigger() { const a = menuLink('住院病歷') || menuLink('住院病摘'); if (!a) throw new Error('找不到「住院病歷」選單'); safeClick(a, a.textContent.trim() === '住院病摘' ? '住院病摘' : '住院病歷'); }, // 選單實際叫「住院病歷」（住院資訊底下），清單標題才是「入院病摘清單」
   });
   steps.push({
     id: 'opd', label: '門診紀錄（最近一篇）',
@@ -5743,7 +5892,7 @@ async function runQueue(ui, alias) {
     if (ready) {
       try { step.capture(alias); } catch (e) { (q.failed = q.failed || []).push(step.label); }
       q.i++; saveQ(q);
-      if (step.after) { try { await step.after(alias); } catch (e) { /* 內文為選配 */ } }
+      if (step.after) { try { await step.after(alias); } catch (e) { if (step.id === 'admission') { q = loadQ() || q; (q.failed = q.failed || []).push(step.label + '（' + String((e && e.message) || e).slice(0, 24) + '）'); saveQ(q); } /* 其他步驟的內文為選配 */ } }
       continue;
     }
     q.tries = q.tries || {};
@@ -5800,8 +5949,9 @@ function armOnClick(fn) {
 async function startQueue(ui, alias) {
   applyRun(curMode());
   const adm = parseAdmitStart(document); // 本次入院時間（首頁就診紀錄）；「整個住院」窗口用
-  const admDept = parseAdmitDept(document); // 本次住院科別（如 TS），顯示在手機查房卡的病人下拉選單最前面
-  if (adm || admDept) saveModule(alias, 'admit', { start: adm || '', dept: admDept || '' });
+  const bn = parseBanner(document); // 頁面最上面綠色橫幅：年齡、科別代碼（不讀姓名／病歷號／生日）
+  const admDept = bn.dept || parseAdmitDept(document); // 本次住院科別（如 GYN）：橫幅優先，抓不到再用就診紀錄；顯示在手機查房卡的病人下拉選單最前面
+  if (adm || admDept || bn.age) saveModule(alias, 'admit', { start: adm || '', dept: admDept || '', age: bn.age || '' });
   const c = cfg();
   let nisMsg = '';
   const wantNis = runOn('nursing') || runOn('nis');
@@ -5837,17 +5987,22 @@ function panelInfo() {
   const panels = [...document.querySelectorAll('#tabs > div')].filter((p) => p.getAttribute('aria-hidden') !== 'true' && p.id !== 'tabs-1');
   const panel = panels[panels.length - 1] || document.querySelector('#tabs-1');
   if (!panel) return { label, text: '' };
-  const text = (panel.innerText || panel.textContent || '').split('\n').map((l) => l.trim()).filter(Boolean).join('\n');
+  const text = panelLines(panel).join('\n');
   return { label, text };
 }
 
+// 頁面文字：把下拉選單的選項（時間範圍、部科、印表機…幾百行）濾掉，只留真正的內容
+function panelLines(panel) {
+  const opts = new Set([...panel.querySelectorAll('select option')].map((o) => norm(o.textContent)).filter(Boolean));
+  return (panel.innerText || panel.textContent || '').split('\n').map((l) => l.trim()).filter((l) => l && !opts.has(norm(l)));
+}
 function snapshotPage(alias) {
   const act = document.querySelector('#tabs .ui-tabs-active');
   const label = act ? norm(act.textContent) : '目前頁面';
   const panels = [...document.querySelectorAll('#tabs > div')].filter((p) => p.getAttribute('aria-hidden') !== 'true' && p.id !== 'tabs-1');
   const panel = panels[panels.length - 1] || document.querySelector('#tabs-1');
   if (!panel) throw new Error('找不到可擷取的內容');
-  let text = (panel.innerText || panel.textContent || '').split('\n').map((l) => l.trim()).filter(Boolean).join('\n');
+  let text = panelLines(panel).join('\n');
   text = scrubText(text, phiFromTitle()).slice(0, 6000);
   const ex = getData(alias).modules.extra || { pages: [] };
   const pages = ex.pages.filter((p) => p.label !== label);
@@ -6124,10 +6279,20 @@ async function listPage() {
   waitFor(() => all().some((x) => x.src === 'own'), 8000, 500).then((ok) => { if (!ok && all().some((x) => x.src === 'query')) srcSel.value = 'query'; sig = ''; draw(); });
 }
 
+/* 收集時 HIS 自己的 DataTables 偶爾會跳「Incorrect column count」警告視窗（切換累積檢驗類型、表頭和資料欄數暫時不一致）：
+ * 這是 alert，會卡住頁面直到按確定。這裡把它改成不跳視窗（只留 console），只影響警告顯示，不改任何資料。 */
+function quietDataTables() {
+  const code = "try{var d=window.jQuery&&window.jQuery.fn&&window.jQuery.fn.dataTable;if(d&&d.ext)d.ext.errMode='none';}catch(e){}"
+    + "try{if(!window.__hwhAlert){window.__hwhAlert=1;var a=window.alert;window.alert=function(m){if(/^DataTables warning/.test(String(m))){console.warn(m);return;}return a.apply(this,arguments);};}}catch(e){}";
+  try { const W = typeof unsafeWindow !== 'undefined' ? unsafeWindow : null; if (W) { (new W.Function(code))(); return; } } catch (e) { /* 改用下面的內嵌 script */ }
+  try { const el = document.createElement('script'); el.textContent = code; (document.head || document.documentElement).appendChild(el); el.remove(); } catch (e) { /* 頁面不允許就算了 */ }
+}
+
 async function emrPage() {
   const menu = await waitFor(() => document.querySelector('#menu'), 8000);
   if (!menu) return; // 不是病人頁（例如查詢頁）
   if (window.top !== window) return; // 內嵌框架不處理，避免覆蓋目前病人
+  quietDataTables(); setTimeout(quietDataTables, 3000); // jQuery／DataTables 載入完才有作用，晚一點再補一次
   const mrn = getParam('histno');
   const mrnHash = mrn ? await sha(mrn) : null;
   const alias = aliasFromTitle(document.title) || ('病歷-' + (mrnHash || 'unknown').slice(0, 6));
