@@ -133,6 +133,7 @@ html[data-th=d]{color-scheme:dark;--bg:#191919;--bg2:#242424;--tx:#efefef;--tx2:
 #dbody textarea,#dbody input[type=text]{width:100%;box-sizing:border-box;font-size:16px;line-height:1.45;font-family:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--ln);border-radius:8px;padding:8px 10px}
 #dbody textarea{min-height:44px;resize:none;overflow:hidden}
 #dbody .ck{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:14px;color:var(--tx)}#dbody .ck input{width:20px;height:20px}
+#pasteov{position:fixed;inset:0;z-index:42;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:14px}#pasteov[hidden]{display:none}#pasteov>div{background:var(--bg);border-radius:14px;padding:14px;width:100%;max-width:520px}#pasteov textarea{width:100%;box-sizing:border-box;font-size:16px;font-family:inherit;color:var(--tx);background:var(--bg2);border:1px solid var(--ln);border-radius:8px;padding:8px}#pasteov .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}#pasteov .pri{background:var(--btn);color:#fff;border-color:var(--btn)}
 #qedit{position:fixed;inset:0;z-index:41;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:14px}#qedit[hidden]{display:none}#qedit>div{background:var(--bg);border-radius:14px;padding:14px;width:100%;max-width:420px}#qedit textarea{width:100%;box-sizing:border-box;font-size:16px;font-family:inherit;color:var(--tx);background:var(--bg2);border:1px solid var(--ln);border-radius:8px;padding:8px}#qedit .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}#qedit .pri{background:var(--btn);color:#fff;border-color:var(--btn)}
 #selqs{gap:6px;flex-wrap:wrap}#selqs button{padding:5px 10px;font-size:13px;border-radius:14px}#selqs button.on{background:var(--btn);color:#fff;border-color:var(--btn)}
 #dbody .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -165,7 +166,7 @@ body.selmode{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 <div id="list"></div>
 <div id="card" hidden></div>
 <div id="scan" hidden><video id="video" playsinline muted autoplay></video><div class="bar"><div id="bar"></div></div><div class="ctl"><div id="prog"></div><button id="stop" style="margin-top:8px">取消</button></div></div>
-<button id="inkfab" class="fab" aria-label="筆記" title="筆記" hidden>✎</button><button id="plusfab" class="fab" aria-label="新增病歷草稿" title="新增病歷草稿" hidden>＋</button><div id="plusmenu" hidden><button data-nk="adm">Admission Note<i></i></button><button data-nk="prg">Progress Note<i></i></button></div><div id="qedit" hidden><div><b>常用問題</b><div class="sub" style="margin:4px 0 6px">一行一個問題（最多 12 個）。點選取模式下方的按鈕，會把這句填進問題欄。</div><textarea id="qtxt" rows="8"></textarea><div class="acts"><button id="qreset">還原預設</button><button id="qcancel">取消</button><button id="qsave" class="pri">儲存</button></div></div></div><div id="draftov" hidden><div class="dh"><button id="dclose">完成</button><b id="dtitle"></b><span id="dstat"></span><button id="dtpl" hidden>模板</button><button id="dprefill" title="用卡片資料補上空白欄位">預填</button><button id="dclear" aria-label="清空草稿" title="清空草稿">清空</button></div><div id="tplbar" hidden><select id="tplsel"></select><button id="tpladd">新增</button><button id="tplren">改名</button><button id="tpldel">刪除</button><span id="tplcnt"></span></div><div class="dnote" id="dnote"></div><div id="dbody"></div></div>
+<button id="inkfab" class="fab" aria-label="筆記" title="筆記" hidden>✎</button><button id="plusfab" class="fab" aria-label="新增病歷草稿" title="新增病歷草稿" hidden>＋</button><div id="plusmenu" hidden><button data-nk="adm">Admission Note<i></i></button><button data-nk="prg">Progress Note<i></i></button></div><div id="qedit" hidden><div><b>常用問題</b><div class="sub" style="margin:4px 0 6px">一行一個問題（最多 12 個）。要讓按鈕短、問題長，寫成「按鈕名稱｜完整問題」。點選取模式下方的按鈕，會把問題填進問題欄。</div><textarea id="qtxt" rows="8"></textarea><div class="acts"><button id="qreset">還原預設</button><button id="qcancel">取消</button><button id="qsave" class="pri">儲存</button></div></div></div><div id="pasteov" hidden><div><b>貼上 AI 寫好的入院病摘</b><div class="sub" style="margin:4px 0 6px">用【主訴】【現在疾病】【過去病史】【家族病史】【社會及工作史】【臆斷】【計劃與目標】分段，會自動填進對應欄位（只會動有出現的欄位）。</div><textarea id="ptxt" rows="10" placeholder="把 AI 回答整段貼在這裡"></textarea><div class="sub" id="pinfo" style="margin-top:6px"></div><div class="acts"><button id="pcancel">取消</button><button id="pok" class="pri">帶入</button></div></div></div><div id="draftov" hidden><div class="dh"><button id="dclose">完成</button><b id="dtitle"></b><span id="dstat"></span><button id="dtpl" hidden>模板</button><button id="dprefill" title="用卡片資料補上空白欄位">預填</button><button id="dclear" aria-label="清空草稿" title="清空草稿">清空</button><button id="dpaste" title="貼上 AI 寫好的內容，自動分進各欄" hidden>帶入</button></div><div id="tplbar" hidden><select id="tplsel"></select><button id="tpladd">新增</button><button id="tplren">改名</button><button id="tpldel">刪除</button><span id="tplcnt"></span></div><div class="dnote" id="dnote"></div><div id="dbody"></div></div>
 <div id="inkdock" hidden>
 <div class="dh" id="inkhead"><span class="grab"></span><b id="inktitle">筆記</b><span class="sp"></span><button id="inkmode" data-ink="mode" title="切換：打字／手寫" aria-label="切換打字或手寫">⌨ 打字</button><button data-ink="close" title="收起" aria-label="收起">✕</button></div>
 <div class="inkbar" id="inkbar" style="margin:2px 8px"><button class="ib" data-ink="t:pen" title="筆" aria-label="筆"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19z"/><path d="M14 7l3 3"/></svg></button><button class="ib" data-ink="t:eraser" title="橡皮擦" aria-label="橡皮擦"><svg viewBox="0 0 24 24"><path d="M20 20H9l-5-5a2 2 0 0 1 0-3l8-8a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3L13 19"/><path d="M8 11l6 6"/></svg></button><span class="sep"></span><button data-ink="c:0" class="dotb c0" aria-label="黑">●</button><button data-ink="c:1" class="dotb c1" aria-label="紅">●</button><button data-ink="c:2" class="dotb c2" aria-label="藍">●</button><span class="sep"></span><button class="wb" data-ink="w:0" aria-label="細"><i class="wd" style="width:5px;height:5px"></i></button><button class="wb" data-ink="w:1" aria-label="中"><i class="wd" style="width:10px;height:10px"></i></button><button class="wb" data-ink="w:2" aria-label="粗"><i class="wd" style="width:16px;height:16px"></i></button><span class="sep"></span><button class="ib" data-ink="undo" title="復原" aria-label="復原"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button class="ib" data-ink="bottom" title="最新" aria-label="最新"><svg viewBox="0 0 24 24"><path d="M12 4v13"/><path d="M6 12l6 6 6-6"/><path d="M5 21h14"/></svg></button><button class="ib" data-ink="days" title="刪除" aria-label="刪除"><svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg></button></div>
@@ -10389,6 +10390,7 @@ const CARD_CSS = `
 .hwc .tl .ev b{font-variant-numeric:tabular-nums;color:var(--tx2);font-weight:600;font-size:12px;display:block}
 .hwc details{border-bottom:1px solid var(--ln);padding:3px 0}
 .hwc summary{cursor:pointer;font-size:13px;color:var(--tx)}
+.hwc .nat{width:100%;border-collapse:collapse;font-size:13px;margin:4px 0 6px}.hwc .nat th{width:34%;text-align:left;font-weight:600;vertical-align:top;padding:5px 8px 5px 10px;border-top:1px solid var(--ln);color:var(--sub)}.hwc .nat td{padding:5px 6px;border-top:1px solid var(--ln);word-break:break-word}.hwc .nat .nas td{background:var(--bg2);font-weight:700;padding:5px 10px;border-top:1px solid var(--ln)}
 .hwc .pre{white-space:pre-wrap;word-break:break-word;font-size:13px;color:var(--tx);padding:4px 0 6px 10px}
 .hwc td.nw{white-space:nowrap}
 .hwc td.hi{color:var(--hi);font-weight:700}
@@ -10918,7 +10920,7 @@ S('sg');
     P('<h2>手術史（點開看內容）</h2>' + card.sg.map((o) => {
       const rows = [['術前診斷', o.pre], ['術後診斷', o.post], ['麻醉方式', o.an], ['手術名稱', (o.nm || []).join('；')], ['ICD10', (o.ic || []).join('；')], ['人工關節', (o.jt || []).join('；')]].filter((r) => r[1]);
       const kv = rows.map((r) => `<div class="kv"><b>${cEsc(r[0])}</b>${cEsc(r[1])}</div>`).join('');
-      const body = kv + (o.f ? `<div class="sub" style="margin-top:6px">手術發現暨程序</div><div class="pre" style="padding-left:0">${cEsc(o.f)}</div>` : '') || '<div class="empty">沒有內文</div>';
+      const body = kv + (o.f ? `<div class="sub" style="margin-top:6px">手術發現暨程序</div><div class="pre" style="padding-left:0">${cEsc(o.f)}</div>` : '') || `<div class="empty">${o.nb === 'c' ? '沒有擷取內文（這筆超過內文只抓最近' + (o.mx ? ' ' + o.mx + ' ' : '幾') + '筆的上限，或不在設定的時間範圍）' : o.nb === 'f' ? '點開了但沒讀到內文（可能載入太慢，重抓一次）' : o.nb === 'e' ? 'HIS 這筆手術紀錄本身沒有內文' : '沒有內文'}</div>`;
       return `<details><summary>${cEsc(o.d)} ${cEsc(o.n)}${o.s ? `<span class="sub"> · 主刀 ${cEsc(o.s)}</span>` : ''}</summary><div style="padding:4px 0 6px 10px">${body}</div></details>`;
     }).join(''));
   } else if (typeof card.sg === 'string' && card.sg) P(`<h2>手術紀錄</h2><div class="pre" style="padding-left:0">${cEsc(card.sg)}</div>`);
@@ -10959,7 +10961,8 @@ S('nur');
   else P('<details class="nurd"><summary>點開看（' + card.nur.length + ' 則）</summary><div class="tl">' + card.nur.map((e) => `<div class="ev"><b>${cEsc(e[0] != null ? fmtMin(card.ts + e[0]) : '')}</b>${cEsc(e[1])}</div>`).join('') + '</div></details>');
 
 S('na');
-  if (card.na) P('<h2>護理入院評估（NIS）</h2><details><summary>點開看（' + card.na.length + ' 字）</summary><div class="pre">' + cEsc(card.na) + '</div></details>');
+  if (Array.isArray(card.na)) { let ls = null; P('<h2>護理入院評估（NIS）</h2><details><summary>點開看（' + card.na.length + ' 項）</summary><table class="nat"><tbody>' + card.na.map((r) => { const f = r[0] !== ls; ls = r[0]; return (f ? '<tr class="nas"><td colspan="2">' + cEsc(r[0]) + '</td></tr>' : '') + '<tr><th>' + cEsc(r[1]) + '</th><td>' + cEsc(r[2]) + '</td></tr>'; }).join('') + '</tbody></table></details>'); }
+  else if (card.na) P('<h2>護理入院評估（NIS）</h2><details><summary>點開看（' + card.na.length + ' 字）</summary><div class="pre">' + cEsc(card.na) + '</div></details>');
 
   for (const id of lay.order) if (!lay.hide.includes(id) && parts[id]) h.push(`<div class="sec" data-sec="${id}">${parts[id].join('')}</div>`);
   h.push('</div>');
@@ -11261,13 +11264,15 @@ const noteDraftsHas = (dr) => !!dr && NOTE_TYPES.some((k) => dr[k] && !noteDraft
 
 
 /* Admission 預設模板（第一版，使用者可在手機「模板」裡自己改；改過的存在那台裝置）。只放要填的提示，不預先寫「正常」的發現 */
+// 計劃與目標最後固定接的 Holistic Health Care（照使用者提供的原文；HIS 顯示時的硬換行已接回同一行）
+const NOTE_HOLISTIC = '[Holistic Health Care]\n全人: 病人對住院有些微焦慮，說明病情並給予心理支持\n全家: 對病人之家屬解釋病人病情並給予心理支持\n全程: 說明並安排住院之治療，給予衛教; 安排出院後可接軌之照顧，包括或居家照護轉介\n全隊: 諮詢營養師、社工師、職能治療師；提供病人跨專科跨團隊之照護\n全社區: 位病人尋求可利用之社區照護資源';
 const NOTE_TPL_DEFAULT = {
-  item02: 'Chief complaint: ',
-  item03: 'This is a ___ y/o (male/female) with a history of ___.\nHe/She suffered from ___ since ___ (onset / duration / character / aggravating & relieving factors / associated symptoms).\nThen he/she visited our ___ for help and was admitted for further evaluation and management.',
-  item04: 'Hypertension: \nDiabetes mellitus: \nHeart disease: \nCerebrovascular disease: \nAsthma / COPD: \nLiver disease: \nKidney disease: \nMalignancy: \nOperation history: \nTransfusion history: ',
+  item02: '',
+  item03: '',
+  item04: '',
   item16: '',
   item05: 'Smoking: denied by the patient\nAlcohol: denied by the patient\nBetal nut: denied by the patient\nDrug allergy: denied by the patient\nFood allergy: denied by the patient\n\nTOCC history:\n 旅遊史(Travel): denied by the patient in recent two weeks\n 接觸史(Contact): denied by the patient in recent two weeks\n 群聚史(Cluster): denied by the patient in recent two weeks\n \n A.入院前14天內，產婦有無：發燒、腹瀉、咳嗽、流鼻水等疑似感染症狀？\n No: __v__ ; Yes: ____ , if yes, please list sypmtoms:\n B.入院前14天內，同住家人有無：發燒、腹瀉、咳嗽、流鼻水等疑似感染症狀？\n No: __v_ ; Yes: ____ , if yes, please list sypmtoms:\n C.入院前1天內，家人(哥哥姐姐)的學校有無班上同學因為傳染病請假或班級停課之情形？\n No: __v__ ; Yes: ____, if yes, please list: Enterovirus/Influenza/ Chickenpox/Other:\n D.住院期間主要照顧者，目前有無：發燒、腹瀉、咳嗽、流鼻水等疑似感染症狀？\n No: __v__ ; Yes: ____ , if yes, please list sypmtoms:',
-  item06: 'Hypertension: \nDiabetes mellitus: \nMalignancy: \nOthers: ',
+  item06: '',
   item09: 'Occupation: \nMarital status: \nLiving with: ',
   item1001: "no body weight loss, no body weight gain, no fatigue, no weakness, no fever, no poor appetite, no chills",
   item1002: "no trauma, no headache, no dizziness",
@@ -11294,18 +11299,51 @@ const NOTE_TPL_DEFAULT = {
   item1106: "no rhinorrhea, no carbuncle or mass, no ulceration, no hearing impairment, no cyanosis, tonsil: not injected",
   item1107: "no jugular vein engorgement, no Virchow's node, no tracheal deviation, no generalized lymph nodes enlargement",
   item1108: "no rashes, no petechiae, no ecchymosis, no icteric appearance",
-  item1109: "inspection: symmetrical expansion, no deformity, no surgical scar, no using of accessory muscle, no spider angiomata, normal respiratory rhythm, no barrel chest, no gynecomastia, auscultation: no crackles (fine rales), no coarse rales, no breathing sound decrease, no stridor, no wheezing, no rhonchi, no basal rales, no vocal fremitus, palpation: no tenderness, no mass palpable, no crepitus, no tactile fremitus, percussion: normal resonance",
-  item1110: "inspection: visible apical impulse noted over 5th ICS at left lateral third of clavicular line, palpation: no thrill, no heave, palpable apical impulse at 5th ICS at left midclavicular line, percussion: normal heart size, dullness between 2nd to 5th ICS, auscultation: regular heart beats, no ectopic beat, no click, no murmur, no accentuation of first heart sound, no gallop rhythm, no opening snap",
-  item1111: "inspection: flat, no distension, no striae, no globular, no superficial vein engorgement, no scaphoid shape, no ecchymosis, no hernia, no operation scar, auscultation: normoactive bowel sound, no succussion splash, no borborygmus, no increased bowel movement, no ileus, percussion: no shifting dullness, no central tympanic, no knocking pain, palpation: soft, no tenderness, no muscle guarding, no rebounding pain, no palpable mass",
+  item1109: "inspection: symmetrical expansion, no deformity, no surgical scar, no using of accessory muscle, no spider angiomata, normal respiratory rhythm, no barrel chest, no gynecomastia\nauscultation: no crackles (fine rales), no coarse rales, no breathing sound decrease, no stridor, no wheezing, no rhonchi, no basal rales, no vocal fremitus\npalpation: no tenderness, no mass palpable, no crepitus, no tactile fremitus\npercussion: normal resonance",
+  item1110: "inspection: visible apical impulse noted over 5th ICS at left lateral third of clavicular line\npalpation: no thrill, no heave, palpable apical impulse at 5th ICS at left midclavicular line\npercussion: normal heart size, dullness between 2nd to 5th ICS\nauscultation: regular heart beats, no ectopic beat, no click, no murmur, no accentuation of first heart sound, no gallop rhythm, no opening snap",
+  item1111: "inspection: flat, no distension, no striae, no globular, no superficial vein engorgement, no scaphoid shape, no ecchymosis, no hernia, no operation scar\nauscultation: normoactive bowel sound, no succussion splash, no borborygmus, no increased bowel movement, no ileus\npercussion: no shifting dullness, no central tympanic, no knocking pain\npalpation: soft, no tenderness, no muscle guarding, no rebounding pain, no palpable mass",
   item1112: "no knocking pain over both CV angles, no kyphosis, no scoliosis",
   item1113: "upper: no clubbing fingers, no fine tremors, no joint deformity, no palmar erythema, no abnormal radial pulse, lower: no shin spots, no pitting edema, no erythema, no temperature difference, no varicose vein",
-  item1114: "GCS: E4V5M6, cranial nerves: I: smell: not performed, II: vision: good, fundus: not check, visual field: intact, III, IV, VI: pupils: 3 / 3 mm, light reflex: + / +, EOM: intact, nystagmus(-), diplopia(-), ptosis(-), accommodation: intact, V: motor: intact, corneal reflex: intact, VII: motor: intact, VIII: hearing impairment(-), vestibular: normal, IX, X: uvula position: middle position, swallowing: normal, XI: sternomastoid: intact, upper trapezius: intact, XII: tongue deviation: intact, atrophy(-), fasciculation(-), muscle power: RUE(5) LUE(5) RLE(5) LLE(5), rigidity(-), spasticity(-), hypotonia(-), paratonia(-), fasciculation(-), tremors(-), sensory: intact pain / temperature / light touch / proprioception, DTR: RUE(++) LUE(++) RLE(++) LLE(++), Babinski sign: -/-, coordination: abnormal gait(-), FNF intact",
+  item1114: "GCS: E4V5M6\ncranial nerves:\nI: smell: not performed\nII: vision: good, fundus: not check, visual field: intact\nIII, IV, VI: pupils: 3 / 3 mm, light reflex: + / +, EOM: intact, nystagmus(-)\ndiplopia(-), ptosis(-), accommodation: intact\nV: motor: intact, corneal reflex: intact\nVII: motor: intact\nVIII: hearing impairment(-), vestibular: normal\nIX, X: uvula position: middle position, swallowing: normal\nXI: sternomastoid: intact, upper trapezius: intact\nXII: tongue deviation: intact, atrophy(-), fasciculation(-)\nmuscle power: RUE(5) LUE(5) RLE(5) LLE(5)\nrigidity(-), spasticity(-), hypotonia(-), paratonia(-)\nfasciculation(-), tremors(-)\nsensory: intact pain / temperature / light touch / proprioception\nDTR: RUE(++) LUE(++) RLE(++) LLE(++)\nBabinski sign: -/-\ncoordination: abnormal gait(-), FNF intact",
   item1115: "not performed",
   item1116: "not performed",
   item1117: "not performed",
-  item12: '1. \n2. ',
-  item13: 'Diagnostic plan: \nTherapeutic plan: \nEducation: ',
+  item12: '',
+  item13: '[Diagnostic plan]\n\n\n[Therapeutic plan]\n\n\n[Educational plan]\n\n\n[Measurable goal]\n\n\n' + NOTE_HOLISTIC,
 };
+
+/* ---- 把 AI 寫好的入院病摘（用【主訴】【現在疾病】… 標題分段）拆進對應欄位 ---- */
+const NOTE_AI_SECS = [
+  ['item02', /^(?:主訴|chief complaints?|cc)$/i], ['item03', /^(?:現在疾病|現病史|present illness|hpi|pi)$/i],
+  ['item04', /^(?:過去病史|既往病史|past (?:medical )?history|pmh)$/i], ['item06', /^(?:家族病史|家族史|family history|fh)$/i],
+  ['item09', /^(?:社會及工作史|社會史|社會與工作史|social(?: and occupational)? history|personal history)$/i],
+  ['item12', /^(?:臆斷|診斷|impressions?|assessment|diagnos[ie]s)$/i], ['item13', /^(?:計劃與目標|計畫與目標|計劃|計畫|plans?(?: and goals?)?)$/i],
+];
+function noteParseAI(text) {
+  const lines = String(text == null ? '' : text).replace(/\r/g, '').split('\n');
+  const out = {}; let cur = null;
+  const strict = lines.filter((l) => /^\s*【[^】]{1,40}】/.test(l) && NOTE_AI_SECS.some(([, re]) => re.test(l.replace(/^\s*【([^】]{1,40})】.*$/, '$1').trim()))).length >= 2; // 有【標題】就只認【標題】，避免內文裡的 plan: 之類被當成標題
+  const find = (h) => { const t = h.replace(/[*#>_`【】\[\]()（）]/g, '').replace(/[:：]\s*$/, '').trim(); for (const [k, re] of NOTE_AI_SECS) if (re.test(t)) return k; return null; };
+  for (const raw of lines) {
+    if (strict) {
+      const ms = /^\s*【([^】]{1,40})】\s*(.*)$/.exec(raw); const ks = ms && find(ms[1]);
+      if (ks) { cur = ks; out[ks] = out[ks] || []; if (ms[2].trim()) out[ks].push(ms[2].trim()); } else if (cur) out[cur].push(raw.replace(/\s+$/, ''));
+      continue;
+    }
+    const l = raw.replace(/^\s*(?:#{1,6}\s*|[-*]\s+(?=\*\*|【))/, '');
+    let k = null, rest = null;
+    const m1 = /^\s*(?:\*\*|【|\[)\s*([^\]】*:：]{1,40}?)\s*(?:\*\*|】|\])?\s*[:：]?\s*\*{0,2}\s*(.*)$/.exec(l);
+    if (m1 && /^\s*(?:\*\*|【|\[|#)/.test(raw)) { k = find(m1[1]); if (k) rest = m1[2]; }
+    if (!k) { const m2 = /^\s*(?:#{1,6}\s*)?([^:：]{1,40})[:：]\s*(.*)$/.exec(raw); if (m2) { const kk = find(m2[1]); if (kk) { k = kk; rest = m2[2]; } } }
+    if (!k) { const kk = find(raw.replace(/^\s*#{1,6}\s*/, '')); if (kk && raw.trim().length <= 40) { k = kk; rest = ''; } }
+    if (k) { cur = k; out[k] = out[k] || []; const rr = (rest || '').replace(/^[\s*]+/, '').replace(/\*+\s*$/, '').trim(); if (rr) out[k].push(rr); continue; }
+    if (cur) out[cur].push(raw.replace(/\s+$/, ''));
+  }
+  const r = {};
+  for (const [k, arr] of Object.entries(out)) { const t = arr.join('\n').replace(/^\n+|\n+$/g, '').replace(/\n{3,}/g, '\n\n'); if (t) r[k] = t; }
+  if (r.item13 && !/\[Holistic Health Care\]/i.test(r.item13)) r.item13 += '\n\n' + NOTE_HOLISTIC; // 固定區塊由程式補上，AI 不用寫
+  return r;
+}
 const NOTE_TPL_MAX = 5; // 使用者自訂的模板版本上限（內建預設另外算）
 function noteTplGet(tpl) { // tpl＝{ list:[{id,name,f}], cur:id|null }；選了自己的版本就用它，否則用內建預設
   const t = tpl && Array.isArray(tpl.list) && tpl.cur ? tpl.list.find((x) => x && x.id === tpl.cur) : null;
@@ -11403,7 +11441,10 @@ function noteStartF(type, card, tpl) {
   const pre = notePrefill(type, card); const f = {};
   if (type === 'adm') {
     for (const [k, v] of Object.entries(tpl || {})) if (v && String(v).trim()) f[k] = v;
-    for (const [k, v] of Object.entries(pre)) f[k] = f[k] && !/^adi/.test(k) ? f[k] + '\n' + v : v; // 文字區：模板在前、卡片資料接後面；小格（體溫、血壓…）以卡片為準
+    for (const [k, v] of Object.entries(pre)) {
+      if (k === 'item05' && f[k] && /^Drug allergy:.*$/m.test(f[k])) { f[k] = f[k].replace(/^Drug allergy:.*$/m, 'Drug allergy: ' + v.replace(/^Allergy:\s*/, '')); continue; } // 卡片有過敏：直接改掉模板的「Drug allergy: denied…」那行
+      f[k] = f[k] && !/^adi/.test(k) ? f[k] + '\n' + v : v; // 文字區：模板在前、卡片資料接後面；小格（體溫、血壓…）以卡片為準
+    }
   } else Object.assign(f, pre);
   return f;
 }
@@ -11422,7 +11463,7 @@ function notePrefill(type, card) {
     if (card.hw) { if (card.hw[0] != null) f.aditall = String(card.hw[0]); if (card.hw[1] != null) f.adiweigh = String(card.hw[1]); if (card.hw[2] != null) f.adibmi = String(card.hw[2]); }
     if (card.al && card.al.length) f.item05 = 'Allergy: ' + card.al.join('; ');
     if (labs) f.item14 = labs;
-    if (card.dx && card.dx.length) f.item12 = card.dx.map((d, i) => (i + 1) + '. ' + d).join('\n');
+    if (card.dx && card.dx.length) f.item12 = '[Active]\n' + card.dx.map((d) => '#. ' + d).join('\n');
   }
   return f;
 }
@@ -12014,7 +12055,7 @@ function draftGrow(el) { el.style.height = 'auto'; el.style.height = Math.max(44
 function draftRender() {
   const { a, k } = draftOpen; const form = NOTE_FORMS[k]; const d = draftObj(); const tpl = !!draftOpen.tpl;
   $('#dtitle').textContent = tpl ? 'Admission 模板' : form.short + ' · ' + a;
-  $('#dprefill').hidden = tpl; $('#dtpl').hidden = tpl || k !== 'adm'; $('#dclear').textContent = tpl ? '還原預設' : '清空'; $('#tplbar').hidden = !tpl; if (tpl) { tplBar(); $('#dclear').hidden = !tplCur(); } else $('#dclear').hidden = false;
+  $('#dprefill').hidden = tpl; $('#dpaste').hidden = tpl || k !== 'adm'; $('#dtpl').hidden = tpl || k !== 'adm'; $('#dclear').textContent = tpl ? '還原預設' : '清空'; $('#tplbar').hidden = !tpl; if (tpl) { tplBar(); $('#dclear').hidden = !tplCur(); } else $('#dclear').hidden = false;
   const ny = k === 'prg' ? noteYesterday(state.cards[a] && state.cards[a].card) : null;
   $('#dnote').textContent = tpl ? '新的 Admission 草稿會用上面選的版本（再加上卡片資料預填）。自訂版本最多 ' + NOTE_TPL_MAX + ' 個；內建預設不能直接改，一改就會複製成新版本。只存在這台裝置，已建立的草稿不會被改。改完按「完成」。' : (k === 'prg' ? '預填的 S／A／P 與病情描述來自最近一篇病程' + (ny ? '（' + ny.d.slice(0, 10) + '）' : '（卡片裡沒有）') + '，O 是最新生命徵象與檢驗；請自己改成今天的內容。\n' : (k === 'adm' ? '一開始是你的模板＋卡片資料；右上「模板」可修改模板。\n' : '')) + '只能打字（手寫沒辦法轉成文字）。打好後回電腦，開 HIS 的' + (k === 'adm' ? '住院病歷編輯頁' : '病程記錄新增頁') + '，按畫面上的「帶入手機草稿」；床號要和 ' + a + ' 一致才會帶入。' + (cloud && cloud.p ? '' : '（還沒設定雲端同步，電腦拿不到草稿）');
   const body = $('#dbody'); body.textContent = '';
@@ -12086,6 +12127,16 @@ $('#dprefill').onclick = () => {
   const { a, k } = draftOpen; const d = draftEnsure(a, k); const pre = noteStartF(k, state.cards[a] && state.cards[a].card, noteTplGet(tplState())); let n = 0;
   for (const [f, v] of Object.entries(pre)) if (!d.f[f]) { d.f[f] = v; n++; }
   if (n) { d.ts = Date.now(); save(); memoSoon(); draftRender(); toast('已用卡片資料補上 ' + n + ' 個空白欄位'); } else toast('沒有可補的空白欄位');
+};
+$('#dpaste').onclick = () => { $('#ptxt').value = ''; $('#pinfo').textContent = ''; $('#pasteov').hidden = false; setTimeout(() => $('#ptxt').focus(), 50); };
+$('#pcancel').onclick = () => { $('#pasteov').hidden = true; };
+$('#ptxt').addEventListener('input', () => { const r = noteParseAI($('#ptxt').value); const ks = Object.keys(r); $('#pinfo').textContent = $('#ptxt').value.trim() ? (ks.length ? '認得 ' + ks.length + ' 個欄位：' + ks.map((k) => noteFieldList('adm').find((f) => f.k === k).l).join('、') : '沒有認得任何標題（請確認有【主訴】這類標題）') : ''; });
+$('#pok').onclick = () => {
+  const r = noteParseAI($('#ptxt').value); const ks = Object.keys(r);
+  if (!ks.length) { toast('沒有認得任何標題'); return; }
+  const { a, k } = draftOpen; const d = draftEnsure(a, k);
+  for (const f of ks) d.f[f] = r[f];
+  d.ts = Date.now(); save(); memoSoon(); $('#pasteov').hidden = true; draftRender(); toast('已帶入 ' + ks.length + ' 個欄位');
 };
 $('#dtpl').onclick = () => { const a = draftOpen.a; clearTimeout(draftT); save(); memoSoon(); draftOpen = { a, k: 'adm', tpl: true }; draftRender(); $('#dbody').scrollTop = 0; };
 $('#tplsel').onchange = () => { tplState().cur = $('#tplsel').value || null; save(); draftRender(); $('#dbody').scrollTop = 0; };
@@ -13042,11 +13093,12 @@ $('#card').addEventListener('click', (e) => {
   if (sh) { const u = selUnitsOf(sh.closest('.sec')); const all = u.every((x) => sel.units.has(x)); u.forEach((x) => (all ? sel.units.delete(x) : sel.units.add(x))); } else if (sel.units.has(su)) sel.units.delete(su); else sel.units.add(su);
   selUpdate();
 }, true);
-const QS_DEFAULT = ['這個藥是甚麼', '撰寫住院病摘', '這是報告怎麼樣', '救命'];
+const QS_DEFAULT = ['這個藥是甚麼', '撰寫住院病摘', '這是報告怎麼樣', '救命', '生成入院病摘｜請依「入院病歷（Admission Note）」的框架，用我提供的去識別化資料撰寫英文入院病摘。只輸出下面 7 個區段：每個標題獨立一行、用全形方括號，內容從下一行開始；不要前言結語，不要 markdown（# 標題、** 粗體、表格），也不要自己硬換行；日期一律 yyyy/mm/dd；資料沒提到的寫「未提供」，不要編造。【主訴】一句話：症狀加時間，或這次住院目的。【現在疾病】段落之間空一行：先一句 This is a ○○-year-old male/female with underlying ○○（摘要）；接著依時序寫發病經過、轉診、檢查與治療；最後寫 Upon admission, the patient denied ○○. Under stable condition, he/she was admitted for further management.（入院時沒有的症狀）。依科別調整，用不到的病史不要硬寫。【過去病史】分 [Active] 與 [Underlying] 兩組（標題各佔一行）。每個問題一行「#. 診斷」（含病理、分期等重點），其下依時間先後：用「* 」開頭寫檢查（* 檢查名稱 (yyyy/mm/dd): 結果，如影像、腫瘤指標、病理、內視鏡），用「- 」開頭寫處置與治療（- s/p 項目 (劑量, yyyy/mm/dd)，如手術、化療，每個 cycle 一行）。[Active]＝仍在處理或追蹤的主要問題；[Underlying]＝共病、已處理的併發症、慢性病。慢性病要註明用藥，例如 #. Hypertension, under amlodipine control。【家族病史】【社會及工作史】職業、居住、婚姻、菸酒檳榔。【臆斷】格式同過去病史（[Active]／[Underlying]），但 [Active] 第一個放這次住院要處理的問題（新發生或延續的疾病都要列），其餘維持過去病史的內容；慢性病一樣註明用藥。【計劃與目標】依序寫 [Diagnostic plan]、[Therapeutic plan]、[Educational plan]、[Measurable goal] 四個區塊（標題各佔一行），內容用短句、一行一句；不用寫 Holistic Health Care，我會自動加上。'];
+const qsSplit = (q) => { const i = q.indexOf('｜'); return i > 0 ? [q.slice(0, i).trim(), q.slice(i + 1).trim()] : [q, q]; }; // 「按鈕名稱｜完整問題」
 const quickList = () => (Array.isArray(state.quick) && state.quick.length ? state.quick : QS_DEFAULT);
 function quickRender() { // 常用問題按鈕：使用者可自訂（存在這台裝置）
   const box = $('#selqs'); box.textContent = '';
-  for (const q of quickList()) { const b = document.createElement('button'); b.type = 'button'; b.dataset.q = q; b.textContent = q; if ($('#selq').value === q) b.classList.add('on'); box.appendChild(b); }
+  for (const q of quickList()) { const b = document.createElement('button'); b.type = 'button'; const [lb, qq] = qsSplit(q); b.dataset.q = qq; b.textContent = lb; if ($('#selq').value === qq) b.classList.add('on'); box.appendChild(b); }
   const ed = document.createElement('button'); ed.type = 'button'; ed.dataset.edit = '1'; ed.textContent = '✎ 編輯'; ed.className = 'qed'; box.appendChild(ed);
 }
 $('#selqs').addEventListener('click', (e) => { // 點一下填進輸入框（可再修改）；再點一次取消
@@ -13058,7 +13110,7 @@ $('#selqs').addEventListener('click', (e) => { // 點一下填進輸入框（可
 $('#qcancel').onclick = () => { $('#qedit').hidden = true; };
 $('#qreset').onclick = () => { $('#qtxt').value = QS_DEFAULT.join('\n'); };
 $('#qsave').onclick = () => {
-  const list = $('#qtxt').value.split('\n').map((x) => x.trim().slice(0, 80)).filter(Boolean).slice(0, 12);
+  const list = $('#qtxt').value.split('\n').map((x) => x.trim().slice(0, x.includes('｜') ? 3000 : 80)).filter(Boolean).slice(0, 12);
   state.quick = list.length && JSON.stringify(list) !== JSON.stringify(QS_DEFAULT) ? list : undefined; // 沒改＝用預設
   if (state.quick === undefined) delete state.quick;
   save(); $('#qedit').hidden = true; quickRender(); toast('已儲存常用問題');
