@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         查房小幫手 (HIS 唯讀擷取)
 // @namespace    his-ward-helper
-// @version      0.9.29
+// @version      0.9.44
 // @updateURL    https://raw.githubusercontent.com/ianlee911005/round/main/his-ward-helper.user.js
 // @downloadURL  https://raw.githubusercontent.com/ianlee911005/round/main/his-ward-helper.user.js
 // @description  唯讀擷取病人資料（TPR、檢驗、NIS I/O、護理紀錄24h等），本機去識別化後整理成給 Claude 的資料包
@@ -2382,6 +2382,8 @@ function parseDT(dateStr, timeStr) {
   return new Date(p.y, p.mo - 1, p.d, hh, mm, 0);
 }
 
+/* 日曆日下限：N 天＝今天加前 N 天（1 天＝今天＋昨天，2 天＝到前天）；0＝從 since（入院時間）那天算起，沒有就不設下限 */
+const dayCut = (days, now, since) => (days > 0 ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - days) : since ? new Date(since.getFullYear(), since.getMonth(), since.getDate()) : new Date(0));
 const fmtD = (d) => `${d.getFullYear()}/${z2(d.getMonth() + 1)}/${z2(d.getDate())}`;
 const fmtDT = (d) => `${fmtD(d)} ${z2(d.getHours())}:${z2(d.getMinutes())}`;
 
@@ -2794,6 +2796,124 @@ function filterNursing(records, opts) {
   return out;
 }
 
+/* ===== NIS「入院評估PDF」：版面沒有固定欄位，所以先整頁文字依座標還原成一行一行，再把姓名／病歷號／生日等行拿掉並遮蔽 ===== */
+
+// 護理入院評估只留要的欄位（其餘整行丟掉）：沒有標籤開頭的行（換行接續）跟著前一個標籤行走
+const NA_KEEP = /^(進入方式|入院原因|診斷|居住方式|家庭狀況|子女數|溝通語言|溝通方式|過去病史|過敏史|家族病史|過去住院記錄|過去手術記錄|吸菸|嚼檳榔|身高體重|體重變化|意識狀態|昏迷指數|鎮靜指數|簡式健康量表)/;
+const NA_DROP = /^(入院時間|入院方式|聯絡人|電話|主要照顧者|成癮藥物|跌倒危險因子|壓損危險因子|飲食方式|食慾|口腔評估|排便|習慣|性狀|進食|穿衣|床上活動|肌力|氧合評估|生命徵象|睡眠習慣|視力|其他感覺異常|評估|疼痛評估|疾病是否造成|的改變|與家人|疾病或住院|此次誘發因素|性功能|陰道分泌物|曾經有自殺|仍有自殺|出現暴力|壓力|需要宗教|入院評估資料來源)/;
+// 一筆 rec ＝ { t:整行文字, cells:[{x,t}] }（cells 是同一行裡間隔較大的欄位，沒有座標就只有一格）
+function selectNurseAdm(recs) {
+  const out = []; let head = null, keep = false;
+  for (const r0 of recs) {
+    let r = { t: r0.t, cells: (r0.cells && r0.cells.length ? r0.cells : [{ x: 0, t: r0.t }]).map((c) => ({ x: c.x, t: c.t })) };
+    if (/^\d{1,2}\s*[.．]\s*\S/.test(r.t)) { head = { t: r.t, head: true, cells: [] }; keep = false; continue; }
+    if (/^入院方式/.test(r.t)) { // 只留「進入方式」之後
+      const t2 = r.t.replace(/^入院方式.*?(?=進入方式)/, '');
+      if (t2 !== r.t) { const ci = r.cells.findIndex((c) => /^進入方式/.test(c.t)); r = { t: t2, cells: ci >= 0 ? r.cells.slice(ci) : [{ x: r.cells[0].x, t: t2 }] }; }
+    }
+    if (NA_KEEP.test(r.t)) keep = true; else if (NA_DROP.test(r.t) && !/^進入方式/.test(r.t)) keep = false; // 其餘＝接續行
+    if (/^進入方式/.test(r.t)) keep = true;
+    if (!keep) continue;
+    if (/\s+心理社會評估\s/.test(r.t)) {
+      const t2 = r.t.replace(/\s+心理社會評估\s.*$/, ''); const ci = r.cells.findIndex((c) => /^心理社會評估/.test(c.t));
+      r = { t: t2, cells: ci > 0 ? r.cells.slice(0, ci) : [{ x: r.cells[0].x, t: t2 }] };
+    }
+    if (head) { out.push(head); head = null; }
+    out.push(r);
+  }
+  return out;
+}
+function filterNurseAdmLines(lines) { return selectNurseAdm(lines.map((t) => ({ t }))).map((r) => r.t); }
+
+// ---- 整理成「分類／項目／內容」表格 ----
+const NA_LABELS = ['進入方式', '入院原因', '診斷', '不明原因發燒', '旅遊史', '職業別', '接觸史', '群聚', '居住方式', '宗教', '家庭狀況', '教育程度', '子女數', '職業', '溝通語言', '溝通方式', '過去病史', '過敏史', '家族病史', '最近服藥情形', '過去住院記錄', '過去手術記錄', '吸菸(煙)', '吸菸', '飲酒', '嚼檳榔', '身高體重', '體重變化', '飲食習慣', '意識狀態', '昏迷指數(GCS)', '昏迷指數', '鎮靜指數', '簡式健康量表', '病人主訴', '睡眠困難', '感覺緊張或不安', '覺得容易苦惱或動怒', '感覺憂鬱、心情低落', '覺得比不上別人', '總分', '有自殺的想法'];
+const NA_GROUPS = { 不明原因發燒: 1, 簡式健康量表: 1 }; // 群組標題：不單獨成列，底下各項目前面加上它
+const NA_RE = new RegExp('(^|[\\s\\u0001])(' + NA_LABELS.slice().sort((x, y) => y.length - x.length).map((x) => x.replace(/[()]/g, '\\$&')).join('|') + ')(?=\\s|[:：]|\\u0001|$)', 'g');
+const isCJK = (ch) => /[\u3400-\u9fff\u3000-\u303f\uff00-\uffef]/.test(ch || '');
+const naJoin = (a, b) => (!a ? b : !b ? a : (isCJK(a.slice(-1)) && isCJK(b[0]) && !/^(?:職業別|接觸史|旅遊史|群\s*聚)\s*[:：]/.test(b) ? a + b : a + ' ' + b)); // 換行接續：中文接中文不補空格，但遇到新的「項目:」就是新項目
+function nurseAdmRows(recs) {
+  const rows = []; let sec = '';
+  let i = 0;
+  while (i < recs.length) {
+    const r = recs[i];
+    if (r.head) { sec = r.t.replace(/^\d{1,2}\s*[.．]\s*/, '').trim(); i++; continue; }
+    const blk = [r]; i++;
+    while (i < recs.length && !recs[i].head && !(NA_KEEP.test(recs[i].t) || /^進入方式/.test(recs[i].t))) blk.push(recs[i++]);
+    const anchors = blk[0].cells.map((c) => c.x); const col = blk[0].cells.map((c) => c.t); let last = col.length - 1;
+    for (const c of blk.slice(1)) {
+      for (const cell of c.cells) {
+        NA_RE.lastIndex = 0; const lab = NA_RE.exec(cell.t.replace(/群\s+聚/g, '群聚')); NA_RE.lastIndex = 0;
+        if (lab && lab.index === 0 && /^(?:[^\s:：]{1,12})\s*[:：]/.test(cell.t.replace(/群\s+聚/g, '群聚'))) { col.push(cell.t); anchors.push(cell.x); last = col.length - 1; continue; } // 「項目:內容」開頭＝新項目
+        let bi = -1, bd = 7; anchors.forEach((x, k) => { const d = Math.abs(x - cell.x); if (d <= bd) { bd = d; bi = k; } }); // 同樣靠左時取最近出現的那欄
+        if (bi < 0) bi = last; col[bi] = naJoin(col[bi], cell.t); last = bi;
+      }
+    }
+    const S = col.join('\u0001').replace(/群\s+聚/g, '群聚');
+    const hits = []; NA_RE.lastIndex = 0; let m;
+    while ((m = NA_RE.exec(S))) hits.push({ k: m[2], s: m.index + m[1].length, e: m.index + m[1].length + m[2].length });
+    let grp = '';
+    hits.forEach((h, n) => {
+      let v = S.slice(h.e, n + 1 < hits.length ? hits[n + 1].s : S.length).replace(/\u0001/g, ' ').replace(/^\s*[:：]\s*/, '').replace(/\s+/g, ' ').trim();
+      if (NA_GROUPS[h.k]) { grp = h.k; if (!v) return; }
+      if (NA_GROUPS[h.k] && v) rows.push([sec, h.k, v.slice(0, 600)]);
+      else rows.push([sec, (grp && !NA_GROUPS[h.k] ? grp + ' / ' : '') + h.k.replace(/\(煙\)$/, ''), v.slice(0, 600)]);
+    });
+  }
+  return rows.slice(0, 80);
+}
+function nurseAdmTableMd(rows) {
+  if (!rows || !rows.length) return '';
+  const e = (x) => String(x == null ? '' : x).replace(/\|/g, '\\|').replace(/\n/g, ' ');
+  let last = null;
+  return '| 分類 | 項目 | 內容 |\n|---|---|---|\n' + rows.map((r) => { const s = r[0] === last ? '' : r[0]; last = r[0]; return '| ' + e(s) + ' | ' + e(r[1]) + ' | ' + e(r[2]) + ' |'; }).join('\n');
+}
+
+// 護理入院評估 PDF：把 pdf.js 的文字（含座標）還原成一行一行，去掉個資，只留要的欄位
+function parseNurseAdmPages(pagesItems) {
+  const phi = { name: '', mrn: '', birth: '' };
+  const pages = [];
+  for (const items of pagesItems) {
+    const sorted = items.filter((i) => String(i.str).trim() !== '').slice().sort((a, b) => b.y - a.y || a.x - b.x);
+    const lines = [];
+    for (const it of sorted) {
+      const last = lines[lines.length - 1];
+      if (last && Math.abs(last.y - it.y) <= 2.5) last.parts.push(it); else lines.push({ y: it.y, parts: [it] });
+    }
+    pages.push(lines.map((l) => {
+      const ps = l.parts.sort((a, b) => a.x - b.x); let t = ''; const cells = [];
+      ps.forEach((p, k) => {
+        const prev = ps[k - 1]; const gap = prev && typeof prev.w === 'number' ? p.x - (prev.x + prev.w) : 0;
+        t += (k && gap > 3 && !/\s$/.test(t) && !/^\s/.test(p.str) ? ' ' : '') + p.str;
+        const cur = cells[cells.length - 1];
+        if (cur && gap <= 5) cur.t += (gap > 3 && !/\s$/.test(cur.t) && !/^\s/.test(p.str) ? ' ' : '') + p.str; else cells.push({ x: p.x, t: p.str });
+      });
+      cells.forEach((c) => { c.t = c.t.trim(); });
+      return { t: t.replace(/\s+$/g, '').replace(/^\s+/, ''), cells: cells.filter((c) => c.t) };
+    }).filter((r) => r.t));
+  }
+  const all = pages.flat().map((r) => r.t).join('\n');
+  const m = (re) => (re.exec(all) || [])[1] || '';
+  phi.name = m(/(?:病人)?姓名\s*[:：]?\s*([^\s\[:：]{2,5})/); phi.mrn = m(/病歷號(?:碼)?\s*[:：]?\s*(\d{5,})/);
+  phi.birth = m(/出生日期\s*[:：]?\s*(民國\s*\d+\s*年\s*\d+\s*月\s*\d+\s*日|\d{4}[\/-]\d{1,2}[\/-]\d{1,2})/);
+  const seen = new Map(); for (const pg of pages) for (const r of new Set(pg.map((x) => x.t))) seen.set(r, (seen.get(r) || 0) + 1);
+  const clean = (t) => scrubText(t, phi).replace(/\[醫師\]\s*[一-鿿·]{2,4}/g, '[醫師]').replace(/(主要照顧者)\s*[^\s,，:：]{2,5}(?=\s*[,，]\s*關係)/g, '$1 [姓名]').replace(/(?<!\d)(?:09\d{2}-?\d{3}-?\d{3}|0\d{1,2}-\d{3,4}-\d{3,4})(?!\d)/g, '[電話]');
+  const out = [];
+  for (const pg of pages) {
+    for (const r of pg) {
+      const t = r.t;
+      if (/(姓名|病歷號|出生日期|身分證|身份證|聯絡電話|手機)/.test(t)) continue; // 個資行整行不要
+      if (/(評估人|列印人|列印時間|聯絡人\s*\d?)/.test(t) || /^電話\s*\d?\s*[:：]/.test(t)) continue; // 護理人員／列印頁尾、家屬聯絡人與電話
+      if (/^第\s*\d+\s*頁/.test(t) || /^EMR\s*\d+/i.test(t)) continue; // 頁尾
+      if (pages.length > 1 && seen.get(t) === pages.length && t.length < 40) continue; // 每一頁都有的頁首
+      out.push({ t: clean(t), cells: r.cells.map((c) => ({ x: c.x, t: clean(c.t) })) });
+    }
+  }
+  const selR = selectNurseAdm(out);
+  const picked = selR.length > 0;
+  const rows = picked ? nurseAdmRows(selR) : [];
+  return { lines: out.map((r) => r.t), sel: (picked ? selR : out).map((r) => r.t), rows, picked, phi, pages: pages.length };
+}
+
 
 
 /* ---- parsers ---- */
@@ -3084,10 +3204,13 @@ function parseActiveMeds(doc) {
   const need = Math.max(iN, iDate, iDays, iDose, iUnit, iRoute, iFreq) + 1;
   const txt = (c) => (c ? norm(c.textContent) : '');
   const val = (c) => { const v = c ? cellInputs(c) : []; return v.length ? v[0] : ''; };
+  // 藥名格裡除了藥名還有「肝／腎」等標記與隱藏文字，有標示藥名的 span 就只取那兩段
+  const drugName = (c) => { const a = c && c.querySelector('.drugNameSpan'); const b = c && c.querySelector('.drugNameSpanPName'); return a ? norm(a.textContent + (b ? b.textContent : '')) : txt(c); };
   const out = [];
   for (const tr of t.rows) {
-    if (tr.querySelector('th') || tr.cells.length < need) continue;
-    const name = txt(tr.cells[iN]);
+    // 只略過真正的標題列（本身的格子是 <th>）；有「肝／腎」標記的藥，格子裡會多一個內嵌表格含 <th>，不能用 querySelector 判斷
+    if ([...tr.cells].some((c) => c.tagName === 'TH') || tr.cells.length < need) continue;
+    const name = drugName(tr.cells[iN]);
     if (!name || name === '商品藥名' || name === '無資料') continue;
     out.push({
       name: dedupeName(name),
@@ -3619,13 +3742,13 @@ function renderLabs(labs, last) {
 
 function renderReports(rep, opts) {
   if (!rep || !rep.list) return '（尚未擷取）';
-  const hrs = opts && opts.reportHours != null ? opts.reportHours : 336; // 0＝不限（從入院算起）
+  const days = opts && opts.reportDays != null ? opts.reportDays : 14; // 日曆日：1＝今天＋昨天；0＝不限（從入院那天算起）
   const now = (opts && opts.now) || new Date();
-  const since = hrs > 0 ? new Date(now.getTime() - hrs * 3600000) : ((opts && opts.since) || new Date(0));
+  const since = dayCut(days, now, opts && opts.since);
   const rows = rep.list
     .filter((r) => { const d = parseDT(r.date, ''); return d && d >= since; })
     .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
-    .slice(0, hrs > 0 ? 40 : 200)
+    .slice(0, days > 0 ? 40 : 200)
     .map((r) => [r.date, r.name, r.spec, r.cat]);
   let s = mdTable(['報告日期', '項目', '檢體', '類別'], rows);
   if (rep.details && rep.details.length) {
@@ -3645,7 +3768,8 @@ function renderSurgery(sg) {
   const list = sg.list || [];
   if (!list.length) return sg.hours > 0 ? `（過去 ${sg.hours} 小時內沒有手術）` : '（沒有手術紀錄）';
   const head = mdTable(['手術日期', '手術名稱', '主刀', '術前診斷', '術後診斷', '麻醉方式'], list.map((r) => [r.date, r.name, r.surgeon, r.pre, r.post, r.anes]));
-  const det = list.filter((r) => r.parsed || r.findings).map((r) => {
+  const hasBody = (r) => !!(r.findings || (r.names && r.names.length) || (r.icd && r.icd.length) || (r.joint && r.joint.length));
+  const det = list.filter(hasBody).map((r) => {
     const l = [`**${r.date} ${r.name}**`];
     if (r.names && r.names.length) l.push('手術名稱：' + r.names.join('；'));
     if (r.icd && r.icd.length) l.push('ICD10：' + r.icd.join('；'));
@@ -3653,7 +3777,9 @@ function renderSurgery(sg) {
     if (r.findings) l.push('手術發現暨程序：\n' + r.findings);
     return l.join('\n');
   });
-  return head + (det.length ? '\n\n' + det.join('\n\n') : '');
+  const why = { c: '沒有擷取內文（超過只抓最近筆數的上限或不在時間範圍）', e: 'HIS 這筆手術紀錄本身沒有內文', f: '點開了但沒讀到內文' };
+  const nod = list.filter((r) => !hasBody(r)).map((r) => `- ${r.date} ${r.name}：${why[r.nb || (r.parsed ? 'e' : 'c')]}`);
+  return head + (det.length ? '\n\n' + det.join('\n\n') : '') + (nod.length ? '\n\n' + nod.join('\n') : '');
 }
 
 function renderOrders(o) {
@@ -3810,6 +3936,7 @@ function buildPack(alias, mods, opts) {
     parts.push(sec(`病程紀錄內文（${lab}）`, M.notes, renderNoteBodies(nb)));
   }
   addSec('nursing', (M.nursing && M.nursing.hours === 0) ? '護理紀錄（本次住院全部）' : `護理紀錄（過去 ${(M.nursing && M.nursing.hours) || 24} 小時）`, M.nursing, renderNursing(M.nursing));
+  addSec('nurseAdm', '護理入院評估（NIS）', M.nurseAdm, M.nurseAdm ? ((M.nurseAdm.rows && M.nurseAdm.rows.length ? nurseAdmTableMd(M.nurseAdm.rows) : M.nurseAdm.text) || '（沒有內容）') : '（尚未擷取）');
   const extra = renderExtra(M.extra);
   if (extra) parts.push(extra);
   return parts.join('\n\n') + '\n';
@@ -3908,6 +4035,7 @@ const CARD_CSS = `
 .hwc .tl .ev b{font-variant-numeric:tabular-nums;color:var(--tx2);font-weight:600;font-size:12px;display:block}
 .hwc details{border-bottom:1px solid var(--ln);padding:3px 0}
 .hwc summary{cursor:pointer;font-size:13px;color:var(--tx)}
+.hwc .nat{width:100%;border-collapse:collapse;font-size:13px;margin:4px 0 6px}.hwc .nat th{width:34%;text-align:left;font-weight:600;vertical-align:top;padding:5px 8px 5px 10px;border-top:1px solid var(--ln);color:var(--sub)}.hwc .nat td{padding:5px 6px;border-top:1px solid var(--ln);word-break:break-word}.hwc .nat .nas td{background:var(--bg2);font-weight:700;padding:5px 10px;border-top:1px solid var(--ln)}
 .hwc .pre{white-space:pre-wrap;word-break:break-word;font-size:13px;color:var(--tx);padding:4px 0 6px 10px}
 .hwc td.nw{white-space:nowrap}
 .hwc td.hi{color:var(--hi);font-weight:700}
@@ -4302,7 +4430,7 @@ function reportHTML(t) {
 }
 
 /* ===== 版面：區塊順序、顯示與否、主題色（手機／平板的「設定 → 面板」）；layout 沒給＝預設 ===== */
-const CARD_SECS = [['hw', '身高體重'], ['hn', '住院註記提示'], ['al', '過敏'], ['dx', '住院診斷'], ['ad_cc', '主訴（入院）'], ['ad_pi', '現在疾病（入院）'], ['ad_ph', '過去病史（入院）'], ['ad_im', '臆斷（入院）'], ['vit', '生命徵象'], ['lab', '檢驗'], ['med', '目前使用中藥品'], ['io', 'I/O、引流（NIS）'], ['ord', '檢查檢驗醫囑'], ['rd', '一般報告內文'], ['sg', '手術史'], ['dc', '出院病摘'], ['op', '門診紀錄'], ['nt', '病程紀錄'], ['er', '急診紀錄'], ['ex', '補充頁'], ['trt', '治療處置'], ['nur', '護理紀錄']];
+const CARD_SECS = [['hw', '身高體重'], ['hn', '住院註記提示'], ['al', '過敏'], ['dx', '住院診斷'], ['ad_cc', '主訴（入院）'], ['ad_pi', '現在疾病（入院）'], ['ad_ph', '過去病史（入院）'], ['ad_im', '臆斷（入院）'], ['vit', '生命徵象'], ['lab', '檢驗'], ['med', '目前使用中藥品'], ['io', 'I/O、引流（NIS）'], ['ord', '檢查檢驗醫囑'], ['rd', '一般報告內文'], ['sg', '手術史'], ['dc', '出院病摘'], ['op', '門診紀錄'], ['nt', '病程紀錄'], ['er', '急診紀錄'], ['ex', '補充頁'], ['trt', '治療處置'], ['nur', '護理紀錄'], ['na', '護理入院評估']];
 function normLayout(l) {
   l = l || {};
   const ids = CARD_SECS.map((x) => x[0]);
@@ -4437,7 +4565,7 @@ S('sg');
     P('<h2>手術史（點開看內容）</h2>' + card.sg.map((o) => {
       const rows = [['術前診斷', o.pre], ['術後診斷', o.post], ['麻醉方式', o.an], ['手術名稱', (o.nm || []).join('；')], ['ICD10', (o.ic || []).join('；')], ['人工關節', (o.jt || []).join('；')]].filter((r) => r[1]);
       const kv = rows.map((r) => `<div class="kv"><b>${cEsc(r[0])}</b>${cEsc(r[1])}</div>`).join('');
-      const body = kv + (o.f ? `<div class="sub" style="margin-top:6px">手術發現暨程序</div><div class="pre" style="padding-left:0">${cEsc(o.f)}</div>` : '') || '<div class="empty">沒有內文</div>';
+      const body = kv + (o.f ? `<div class="sub" style="margin-top:6px">手術發現暨程序</div><div class="pre" style="padding-left:0">${cEsc(o.f)}</div>` : '') || `<div class="empty">${o.nb === 'c' ? '沒有擷取內文（這筆超過內文只抓最近' + (o.mx ? ' ' + o.mx + ' ' : '幾') + '筆的上限，或不在設定的時間範圍）' : o.nb === 'f' ? '點開了但沒讀到內文（可能載入太慢，重抓一次）' : o.nb === 'e' ? 'HIS 這筆手術紀錄本身沒有內文' : '沒有內文'}</div>`;
       return `<details><summary>${cEsc(o.d)} ${cEsc(o.n)}${o.s ? `<span class="sub"> · 主刀 ${cEsc(o.s)}</span>` : ''}</summary><div style="padding:4px 0 6px 10px">${body}</div></details>`;
     }).join(''));
   } else if (typeof card.sg === 'string' && card.sg) P(`<h2>手術紀錄</h2><div class="pre" style="padding-left:0">${cEsc(card.sg)}</div>`);
@@ -4475,7 +4603,11 @@ S('nur');
   P('<h2>護理紀錄（過去 24 小時）</h2>');
   if (!card.nur) P('<div class="empty">尚未擷取</div>');
   else if (!card.nur.length) P('<div class="empty">過去 24 小時沒有護理紀錄</div>');
-  else P('<div class="tl">' + card.nur.map((e) => `<div class="ev"><b>${cEsc(e[0] != null ? fmtMin(card.ts + e[0]) : '')}</b>${cEsc(e[1])}</div>`).join('') + '</div>');
+  else P('<details class="nurd"><summary>點開看（' + card.nur.length + ' 則）</summary><div class="tl">' + card.nur.map((e) => `<div class="ev"><b>${cEsc(e[0] != null ? fmtMin(card.ts + e[0]) : '')}</b>${cEsc(e[1])}</div>`).join('') + '</div></details>');
+
+S('na');
+  if (Array.isArray(card.na)) { let ls = null; P('<h2>護理入院評估（NIS）</h2><details><summary>點開看（' + card.na.length + ' 項）</summary><table class="nat"><tbody>' + card.na.map((r) => { const f = r[0] !== ls; ls = r[0]; return (f ? '<tr class="nas"><td colspan="2">' + cEsc(r[0]) + '</td></tr>' : '') + '<tr><th>' + cEsc(r[1]) + '</th><td>' + cEsc(r[2]) + '</td></tr>'; }).join('') + '</tbody></table></details>'); }
+  else if (card.na) P('<h2>護理入院評估（NIS）</h2><details><summary>點開看（' + card.na.length + ' 字）</summary><div class="pre">' + cEsc(card.na) + '</div></details>');
 
   for (const id of lay.order) if (!lay.hide.includes(id) && parts[id]) h.push(`<div class="sec" data-sec="${id}">${parts[id].join('')}</div>`);
   h.push('</div>');
@@ -4590,7 +4722,7 @@ async function memoAssemble(chunks) {
       let len = 0; for (let i = 0; i < g.n; i++) len += g.parts.get(i).length;
       const all = new Uint8Array(len); let o = 0; for (let i = 0; i < g.n; i++) { all.set(g.parts.get(i), o); o += g.parts.get(i).length; }
       const m = await unpackCard(bytesToB64url(all));
-      if (m && m.a === a) out[a] = { note: m.note || null, ink: m.ink || null, n: g.n, t: g.t };
+      if (m && m.a === a) out[a] = { note: m.note || null, ink: m.ink || null, dr: m.dr || null, n: g.n, t: g.t };
     } catch (e) { /* 壞掉的就略過 */ }
   }
   return out;
@@ -4712,6 +4844,280 @@ function passIssue(v) {
 
 
 
+/* ---- notes-core ---- */
+
+/* 病歷草稿（Progress Note／Admission Note）：手機端打字、電腦端「帶入」HIS 欄位。
+   手機端與電腦端共用這份欄位定義；欄位 name 全部抄自 HIS 真實頁面（只讀架構）。
+   草稿資料：drafts[床號] = { prg:{ f:{欄位名:文字}, ts, filled }, adm:{…} }
+   f 的 key 就是 HIS 欄位 name；勾選框（Solved1…5）存 '1'。 */
+
+const NOTE_PRG_N = 5;
+const NOTE_ROS_NAMES = ['GENERAL', 'HEAD', 'EYES', 'EARS', 'NOSE', 'MOUTH', 'NECK', 'SKIN', 'RESPIRATORY', 'CARDIOVASCULAR', 'GASTROINTESTINAL', 'GENITOURINARY', 'ENDOCRINE', 'MUSCULOSKELETAL', 'HEMATOLOGY', 'NEUROLOGY', 'PSYCHOSOCIAL']; // item1001…1017（使用者提供的順序）
+const NOTE_PE_NAMES = ['GENERAL', 'HEAD', 'EYES', 'EARS', 'NOSE', 'THROAT & MOUTH', 'NECK', 'SKIN', 'CHEST & LUNGS', 'HEART', 'ABDOMEN', 'BACK & SPINE', 'EXTREMITIES', 'NEUROLOGIC', 'DRE', 'PV+PR', 'SPECIAL']; // item1101…1117
+const NOTE_ROS_LABELS = {}; NOTE_ROS_NAMES.forEach((x, i) => { NOTE_ROS_LABELS[1001 + i] = x; });
+const NOTE_PE_LABELS = {}; NOTE_PE_NAMES.forEach((x, i) => { NOTE_PE_LABELS[1101 + i] = x; });
+function noteRange(a, b) { const o = []; for (let i = a; i <= b; i++) o.push(i); return o; }
+
+const NOTE_FORMS = {
+  prg: {
+    name: 'Progress Note', short: 'Progress', hint: 'POMR：每個 Problem 一組 Pr／S／O／A／P',
+    groups: [{ t: '病情描述', open: true, f: [{ k: 'desc', l: 'Description（病情描述）', ty: 'area' }] }].concat(noteRange(1, NOTE_PRG_N).map((i) => ({
+      t: 'Problem ' + i, open: false,
+      f: [
+        { k: 'q' + i, l: 'Pr（問題）', ty: 'line' },
+        { k: 'Solved' + i, l: 'Solved', ty: 'chk' },
+        { k: 's' + i, l: 'S', ty: 'area' },
+        { k: 'o' + i, l: 'O', ty: 'area' },
+        { k: 'a' + i, l: 'A', ty: 'area' },
+        { k: 'p' + i, l: 'P', ty: 'area' },
+      ],
+    }))),
+  },
+  adm: {
+    name: 'Admission Note', short: 'Admission', hint: '照 HIS 住院病歷欄位分段',
+    groups: [
+      { t: '主訴／現在疾病', open: true, f: [{ k: 'item02', l: '主訴', ty: 'area' }, { k: 'item03', l: '現在疾病', ty: 'area' }] },
+      { t: '病史', f: [
+        { k: 'item04', l: '過去病史', ty: 'area' }, { k: 'item16', l: '入院前用藥明細', ty: 'area' }, { k: 'item05', l: '個人習慣及過敏史', ty: 'area' },
+        { k: 'item15', l: '母嬰周產期病史', ty: 'area' }, { k: 'item06', l: '家族病史', ty: 'area' }, { k: 'item07', l: '婦產病史', ty: 'area' },
+        { k: 'item08', l: '精神病史', ty: 'area' }, { k: 'item09', l: '社會及工作史', ty: 'area' },
+      ] },
+      { t: 'Review of systems', f: noteRange(1001, 1017).map((n) => ({ k: 'item' + n, l: NOTE_ROS_LABELS[n], ty: 'area' })) },
+      { t: '生命徵象／身體測量', f: [
+        { k: 'adibt', l: '體溫 ℃', ty: 'num' }, { k: 'adipr', l: '脈搏 /min', ty: 'num' }, { k: 'adirr', l: '呼吸 /min', ty: 'num' },
+        { k: 'adibph', l: '血壓 收縮', ty: 'num' }, { k: 'adibpl', l: '血壓 舒張', ty: 'num' },
+        { k: 'aditall', l: '身高 cm', ty: 'num' }, { k: 'adiweigh', l: '體重 kg', ty: 'num' }, { k: 'adibmi', l: 'BMI', ty: 'num' }, { k: 'adiwaist', l: '腰圍 cm', ty: 'num' },
+        { k: 'adiblood', l: '血型 / RH', ty: 'num' },
+      ] },
+      { t: 'Physical examination', f: noteRange(1101, 1117).map((n) => ({ k: 'item' + n, l: NOTE_PE_LABELS[n], ty: 'area' })) },
+      { t: '影像及實驗室診斷', f: [{ k: 'item14', l: '影像及實驗室診斷', ty: 'area' }] },
+      { t: '臆斷／計劃', f: [{ k: 'item12', l: '臆斷', ty: 'area' }, { k: 'item13', l: '計劃與目標', ty: 'area' }, { k: 'adiplan.othrmemo', l: '其他補充事項', ty: 'area' }] },
+    ],
+  },
+};
+const NOTE_TYPES = ['adm', 'prg'];
+function noteFieldList(type) { const o = []; for (const g of NOTE_FORMS[type].groups) for (const f of g.f) o.push(f); return o; }
+const noteFieldSet = (type) => new Set(noteFieldList(type).map((f) => f.k));
+
+/* 草稿的乾淨版：只留認得的欄位、轉成字串；全空就回 null */
+function noteDraftClean(type, d) {
+  if (!NOTE_FORMS[type] || !d || typeof d !== 'object' || !d.f || typeof d.f !== 'object') return null;
+  const ok = noteFieldSet(type); const f = {};
+  for (const [k, v] of Object.entries(d.f)) if (ok.has(k) && v != null && String(v).trim() !== '') f[k] = String(v).slice(0, 12000);
+  return { f, ts: +d.ts || 0, filled: +d.filled || 0, pre: d.pre ? 1 : 0 };
+}
+const noteDraftEmpty = (d) => !d || !d.f || !Object.keys(d.f).length;
+const noteStamp = (d) => (d ? Math.max(+d.ts || 0, +d.filled || 0) : 0); // 這份草稿「最後動過」的時間（改內容或標記已帶入都算）
+const noteDraftTs = (dr) => { let t = 0; if (dr) for (const k of NOTE_TYPES) t = Math.max(t, noteStamp(dr[k])); return t; };
+const noteDraftsHas = (dr) => !!dr && NOTE_TYPES.some((k) => dr[k] && !noteDraftEmpty(dr[k]));
+
+
+/* Admission 預設模板（第一版，使用者可在手機「模板」裡自己改；改過的存在那台裝置）。只放要填的提示，不預先寫「正常」的發現 */
+// 計劃與目標最後固定接的 Holistic Health Care（照使用者提供的原文；HIS 顯示時的硬換行已接回同一行）
+const NOTE_HOLISTIC = '[Holistic Health Care]\n全人: 病人對住院有些微焦慮，說明病情並給予心理支持\n全家: 對病人之家屬解釋病人病情並給予心理支持\n全程: 說明並安排住院之治療，給予衛教; 安排出院後可接軌之照顧，包括或居家照護轉介\n全隊: 諮詢營養師、社工師、職能治療師；提供病人跨專科跨團隊之照護\n全社區: 位病人尋求可利用之社區照護資源';
+const NOTE_TPL_DEFAULT = {
+  item02: '',
+  item03: '',
+  item04: '',
+  item16: '',
+  item05: 'Smoking: denied by the patient\nAlcohol: denied by the patient\nBetal nut: denied by the patient\nDrug allergy: denied by the patient\nFood allergy: denied by the patient\n\nTOCC history:\n 旅遊史(Travel): denied by the patient in recent two weeks\n 接觸史(Contact): denied by the patient in recent two weeks\n 群聚史(Cluster): denied by the patient in recent two weeks\n \n A.入院前14天內，病人有無：發燒、腹瀉、咳嗽、流鼻水等疑似感染症狀？\n No: __v__ ; Yes: ____ , if yes, please list sypmtoms:\n B.入院前14天內，同住家人有無：發燒、腹瀉、咳嗽、流鼻水等疑似感染症狀？\n No: __v_ ; Yes: ____ , if yes, please list sypmtoms:\n C.入院前1天內，家人(哥哥姐姐)的學校有無班上同學因為傳染病請假或班級停課之情形？\n No: __v__ ; Yes: ____, if yes, please list: Enterovirus/Influenza/ Chickenpox/Other:\n D.住院期間主要照顧者，目前有無：發燒、腹瀉、咳嗽、流鼻水等疑似感染症狀？\n No: __v__ ; Yes: ____ , if yes, please list sypmtoms:',
+  item06: '',
+  item09: 'Occupation: \nMarital status: \nLiving with: ',
+  item1001: "no body weight loss, no body weight gain, no fatigue, no weakness, no fever, no poor appetite, no chills",
+  item1002: "no trauma, no headache, no dizziness",
+  item1003: "no glasses, no blurring",
+  item1004: "no tinnitus, no otalgia, no otorrhea, no vertigo, no history of ear infections, no hearing impairment",
+  item1005: "no epistaxis, no nasal obstruction, no sinus problems, no sense of smell loss, no rhinorrhea",
+  item1006: "no bleeding gums, no voice change, no swallowing disturbance, no pain over the oral cavity and tongue, no ulcerations over buccal mucosa",
+  item1007: "no pain over the neck, no neck stiffness",
+  item1008: "no rashes, no pruritus, no bruising, no dryness, no itching, no hair loss, no skin cancer, no cyanosis, no atrophy, no bullae formation",
+  item1009: "no chest pain, no sneezing, no dyspnea, no night sweats, no cough, no hemoptysis, no expectoration",
+  item1010: "no intermittent claudication, no varicose vein, no history of MI (myocardial infarction), no orthopnea, no exertional dyspnea, no palpitation, no chest tightness, no coldness of limbs, no syncope, no fainting, no chest pain, no peripheral edema, no paroxysmal nocturnal dyspnea",
+  item1011: "no dysphagia, no heart burn, no nausea, no acid regurgitation, no vomiting, no hematemesis, no indigestion, no diarrhea, no constipation, no melena, no clay-color stool, no hiccup, no difficult swallowing, no epigastric discomfort, no hemorrhoids, no intolerance for greasy food, no change of bowel habit, no abdominal pain, no tenesmus",
+  item1012: "no venereal disease, no frequency, no dribbling, no urgency, no hesitancy, no dysuria, no hematuria, no polyuria, no nocturia, no incontinence, no discharge, no sterility, no persistent vaginal bleeding",
+  item1013: "no polyuria, no polydipsia, no loss of body weight, no weight gain, no polyphagia, no hormone therapy, no loss of libido, no tremor, no heat intolerance, no abnormal growth, no growth retardation, no proptosis",
+  item1014: "no trauma, no arthralgia, no twitching, no myalgia, no tenderness, no back pain, no morning joint stiffness, no numbness, no joint swelling, no muscle soreness",
+  item1015: "no bleeding tendency, no gum bleeding, no anemia, no easy bruising",
+  item1016: "no seizure, no syncope, no weakness, no mood swing, normal, no memory loss, no sleep disturbance, no paresthesia, no slurring speech, no emotional disturbance, no drug and alcohol problems",
+  item1017: "no sleep disturbance, no mood swing, no abnormal speech, no abnormal behavior, no thought disturbance, no perception disturbance, no disorientation to time, place and person, no intellectual function disturbance, calculation is normal, no suicide problem, no drug or alcohol problem",
+  item1101: "conscious, no bed-ridden",
+  item1102: "no bony tenderness, no scar, no traumatic wound, no bleeding spots, no abnormal mass",
+  item1103: "no ptosis, no swelling of eyelids, no icteric sclera, no pale conjunctiva",
+  item1104: "no discharge, no wound",
+  item1105: "normal",
+  item1106: "no rhinorrhea, no carbuncle or mass, no ulceration, no hearing impairment, no cyanosis, tonsil: not injected",
+  item1107: "no jugular vein engorgement, no Virchow's node, no tracheal deviation, no generalized lymph nodes enlargement",
+  item1108: "no rashes, no petechiae, no ecchymosis, no icteric appearance",
+  item1109: "inspection: symmetrical expansion, no deformity, no surgical scar, no using of accessory muscle, no spider angiomata, normal respiratory rhythm, no barrel chest, no gynecomastia\nauscultation: no crackles (fine rales), no coarse rales, no breathing sound decrease, no stridor, no wheezing, no rhonchi, no basal rales, no vocal fremitus\npalpation: no tenderness, no mass palpable, no crepitus, no tactile fremitus\npercussion: normal resonance",
+  item1110: "inspection: visible apical impulse noted over 5th ICS at left lateral third of clavicular line\npalpation: no thrill, no heave, palpable apical impulse at 5th ICS at left midclavicular line\npercussion: normal heart size, dullness between 2nd to 5th ICS\nauscultation: regular heart beats, no ectopic beat, no click, no murmur, no accentuation of first heart sound, no gallop rhythm, no opening snap",
+  item1111: "inspection: flat, no distension, no striae, no globular, no superficial vein engorgement, no scaphoid shape, no ecchymosis, no hernia, no operation scar\nauscultation: normoactive bowel sound, no succussion splash, no borborygmus, no increased bowel movement, no ileus\npercussion: no shifting dullness, no central tympanic, no knocking pain\npalpation: soft, no tenderness, no muscle guarding, no rebounding pain, no palpable mass",
+  item1112: "no knocking pain over both CV angles, no kyphosis, no scoliosis",
+  item1113: "upper: no clubbing fingers, no fine tremors, no joint deformity, no palmar erythema, no abnormal radial pulse, lower: no shin spots, no pitting edema, no erythema, no temperature difference, no varicose vein",
+  item1114: "GCS: E4V5M6\ncranial nerves:\nI: smell: not performed\nII: vision: good, fundus: not check, visual field: intact\nIII, IV, VI: pupils: 3 / 3 mm, light reflex: + / +, EOM: intact, nystagmus(-)\ndiplopia(-), ptosis(-), accommodation: intact\nV: motor: intact, corneal reflex: intact\nVII: motor: intact\nVIII: hearing impairment(-), vestibular: normal\nIX, X: uvula position: middle position, swallowing: normal\nXI: sternomastoid: intact, upper trapezius: intact\nXII: tongue deviation: intact, atrophy(-), fasciculation(-)\nmuscle power: RUE(5) LUE(5) RLE(5) LLE(5)\nrigidity(-), spasticity(-), hypotonia(-), paratonia(-)\nfasciculation(-), tremors(-)\nsensory: intact pain / temperature / light touch / proprioception\nDTR: RUE(++) LUE(++) RLE(++) LLE(++)\nBabinski sign: -/-\ncoordination: abnormal gait(-), FNF intact",
+  item1115: "not performed",
+  item1116: "not performed",
+  item1117: "not performed",
+  item12: '',
+  item13: '[Diagnostic plan]\n\n\n[Therapeutic plan]\n\n\n[Educational plan]\n\n\n[Measurable goal]\n\n\n' + NOTE_HOLISTIC,
+};
+
+/* ---- 把 AI 寫好的入院病摘（用【主訴】【現在疾病】… 標題分段）拆進對應欄位 ---- */
+const NOTE_AI_SECS = [
+  ['item02', /^(?:主訴|chief complaints?|cc)$/i], ['item03', /^(?:現在疾病|現病史|present illness|hpi|pi)$/i],
+  ['item04', /^(?:過去病史|既往病史|past (?:medical )?history|pmh)$/i], ['item06', /^(?:家族病史|家族史|family history|fh)$/i],
+  ['item09', /^(?:社會及工作史|社會史|社會與工作史|social(?: and occupational)? history|personal history)$/i],
+  ['item12', /^(?:臆斷|診斷|impressions?|assessment|diagnos[ie]s)$/i], ['item13', /^(?:計劃與目標|計畫與目標|計劃|計畫|plans?(?: and goals?)?)$/i],
+];
+function noteParseAI(text) {
+  const lines = String(text == null ? '' : text).replace(/\r/g, '').split('\n');
+  const out = {}; let cur = null;
+  const strict = lines.filter((l) => /^\s*【[^】]{1,40}】/.test(l) && NOTE_AI_SECS.some(([, re]) => re.test(l.replace(/^\s*【([^】]{1,40})】.*$/, '$1').trim()))).length >= 2; // 有【標題】就只認【標題】，避免內文裡的 plan: 之類被當成標題
+  const find = (h) => { const t = h.replace(/[*#>_`【】\[\]()（）]/g, '').replace(/[:：]\s*$/, '').trim(); for (const [k, re] of NOTE_AI_SECS) if (re.test(t)) return k; return null; };
+  for (const raw of lines) {
+    if (strict) {
+      const ms = /^\s*【([^】]{1,40})】\s*(.*)$/.exec(raw); const ks = ms && find(ms[1]);
+      if (ks) { cur = ks; out[ks] = out[ks] || []; if (ms[2].trim()) out[ks].push(ms[2].trim()); } else if (cur) out[cur].push(raw.replace(/\s+$/, ''));
+      continue;
+    }
+    const l = raw.replace(/^\s*(?:#{1,6}\s*|[-*]\s+(?=\*\*|【))/, '');
+    let k = null, rest = null;
+    const m1 = /^\s*(?:\*\*|【|\[)\s*([^\]】*:：]{1,40}?)\s*(?:\*\*|】|\])?\s*[:：]?\s*\*{0,2}\s*(.*)$/.exec(l);
+    if (m1 && /^\s*(?:\*\*|【|\[|#)/.test(raw)) { k = find(m1[1]); if (k) rest = m1[2]; }
+    if (!k) { const m2 = /^\s*(?:#{1,6}\s*)?([^:：]{1,40})[:：]\s*(.*)$/.exec(raw); if (m2) { const kk = find(m2[1]); if (kk) { k = kk; rest = m2[2]; } } }
+    if (!k) { const kk = find(raw.replace(/^\s*#{1,6}\s*/, '')); if (kk && raw.trim().length <= 40) { k = kk; rest = ''; } }
+    if (k) { cur = k; out[k] = out[k] || []; const rr = (rest || '').replace(/^[\s*]+/, '').replace(/\*+\s*$/, '').trim(); if (rr) out[k].push(rr); continue; }
+    if (cur) out[cur].push(raw.replace(/\s+$/, ''));
+  }
+  const r = {};
+  for (const [k, arr] of Object.entries(out)) { const t = arr.join('\n').replace(/^\n+|\n+$/g, '').replace(/\n{3,}/g, '\n\n'); if (t) r[k] = t; }
+  if (r.item13 && !/\[Holistic Health Care\]/i.test(r.item13)) r.item13 += '\n\n' + NOTE_HOLISTIC; // 固定區塊由程式補上，AI 不用寫
+  return r;
+}
+const NOTE_TPL_MAX = 5; // 使用者自訂的模板版本上限（內建預設另外算）
+function noteTplGet(tpl) { // tpl＝{ list:[{id,name,f}], cur:id|null }；選了自己的版本就用它，否則用內建預設
+  const t = tpl && Array.isArray(tpl.list) && tpl.cur ? tpl.list.find((x) => x && x.id === tpl.cur) : null;
+  return t && t.f ? t.f : NOTE_TPL_DEFAULT;
+}
+
+/* ---- 床號：手機卡片的床號（A081-21）與 HIS 頁面（ward＝A081、床號＝" 21"）要一致 ---- */
+function noteBedKey(ward, bed) {
+  const w = String(ward == null ? '' : ward).trim().toUpperCase();
+  const b = String(bed == null ? '' : bed).trim();
+  if (!w || !b) return '';
+  const n = /^\d+$/.test(b) ? String(parseInt(b, 10)) : b.toUpperCase();
+  return w + '-' + n;
+}
+function noteBedOfAlias(alias) {
+  const m = /^\s*(.+?)\s*-\s*([^-\s]+)\s*$/.exec(String(alias || ''));
+  return m ? noteBedKey(m[1], m[2]) : '';
+}
+
+/* ---- 頁面辨識與取床號（電腦端；全部只讀） ---- */
+function notePageKind(loc) {
+  const p = loc.pathname || ''; const s = loc.search || '';
+  if (/^\/prg\/prg\.cfm$/i.test(p) && /[?&]action=add(&|$)/i.test(s)) return 'prg';
+  if (/^\/emr2\/adminote\/Admission\/?$/i.test(p) && /[?&]action=(?:edit|add)(&|$)/i.test(s)) return 'adm';
+  return '';
+}
+function notePageBed(doc, type) {
+  const v = (n) => { const e = doc.querySelector('[name="' + n + '"]'); if (!e) return ''; if (e.tagName === 'SELECT') return e.value || ''; return e.value || ''; };
+  return type === 'prg' ? noteBedKey(v('ward'), v('bedno')) : noteBedKey(v('adiward'), v('adibed'));
+}
+
+/* ---- 帶入：只對「文字框／文字區／勾選框」設值並送出 input/change 事件；絕不點任何按鈕 ---- */
+function noteSetValue(el, val) {
+  const w = el.ownerDocument.defaultView;
+  const proto = el.tagName === 'TEXTAREA' ? w.HTMLTextAreaElement.prototype : w.HTMLInputElement.prototype;
+  const desc = Object.getOwnPropertyDescriptor(proto, 'value');
+  if (desc && desc.set) desc.set.call(el, val); else el.value = val;
+  el.dispatchEvent(new w.Event('input', { bubbles: true }));
+  el.dispatchEvent(new w.Event('change', { bubbles: true }));
+}
+function noteFill(doc, type, draft, opts) {
+  const o = Object.assign({ overwrite: false }, opts);
+  const res = { filled: [], kept: [], missing: [], skipped: [] };
+  const defs = new Map(noteFieldList(type).map((f) => [f.k, f]));
+  for (const [k, val] of Object.entries((draft && draft.f) || {})) {
+    const def = defs.get(k);
+    if (!def || val == null || String(val).trim() === '') continue;
+    const el = doc.querySelector('[name="' + k.replace(/"/g, '') + '"]');
+    if (!el) { res.missing.push(k); continue; }
+    if (el.disabled || el.readOnly) { res.skipped.push(k); continue; }
+    if (def.ty === 'chk') {
+      if (el.tagName !== 'INPUT' || el.type !== 'checkbox') { res.skipped.push(k); continue; }
+      if (!el.checked) { el.checked = true; el.dispatchEvent(new (doc.defaultView.Event)('change', { bubbles: true })); }
+      res.filled.push(k); continue;
+    }
+    if (!(el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && /^(text|number|tel|)$/i.test(el.type)))) { res.skipped.push(k); continue; }
+    const cur = String(el.value || '');
+    if (cur.trim() !== '' && cur.trim() !== String(val).trim() && !o.overwrite) { res.kept.push(k); continue; }
+    noteSetValue(el, String(val));
+    res.filled.push(k);
+  }
+  return res;
+}
+
+/* ---- 預填：用卡片已有的資料先放進草稿（只在草稿第一次建立時；使用者要自己核對） ---- */
+function noteLastVitals(card) {
+  const rows = (card && card.tpr) || []; const last = rows.length ? rows[rows.length - 1] : null;
+  const sp = card && card.spo2 && card.spo2.length ? card.spo2[card.spo2.length - 1] : null;
+  return { T: last ? last[1] : null, SBP: last ? last[2] : null, DBP: last ? last[3] : null, HR: last ? last[4] : null, RR: last ? last[5] : null, SpO2: sp ? sp[1] : null };
+}
+function noteVitalsText(card) {
+  const v = noteLastVitals(card); const p = [];
+  if (v.T != null) p.push('BT ' + v.T); if (v.HR != null) p.push('HR ' + v.HR); if (v.RR != null) p.push('RR ' + v.RR);
+  if (v.SBP != null && v.DBP != null) p.push('BP ' + v.SBP + '/' + v.DBP); if (v.SpO2 != null) p.push('SpO2 ' + v.SpO2 + '%');
+  return p.join(', ');
+}
+function noteLabsText(card, perTable) {
+  const out = [];
+  for (const t of (card && card.labs) || []) {
+    const bits = [];
+    for (const r of t.r || []) { const vals = r[1] || []; const v = vals.length ? vals[vals.length - 1] : ''; if (v !== '' && v != null) bits.push(r[0] + ' ' + v); }
+    if (bits.length) out.push(String(t.n).replace(/^\(累積\)/, '') + ': ' + bits.slice(0, perTable || 12).join(', '));
+  }
+  return out.join('\n');
+}
+/* 最近一篇病程（卡片 nt）：S／A／P 與病情描述帶入今天的 Progress（O 不抄舊的，用最新生命徵象與檢驗） */
+function noteYesterday(card) {
+  const nt = card && card.nt; if (!nt || !Array.isArray(nt.s)) return null;
+  const m = {}; for (const x of nt.s) if (x && x[0]) m[x[0]] = x[1];
+  const r = { d: String(nt.d || ''), desc: m['病情描述'] || '', s: m['主觀資料'] || '', a: m['診斷'] || '', p: m['治療計畫'] || '' };
+  return r.desc || r.s || r.a || r.p ? r : null;
+}
+/* 新草稿的起始內容：Admission＝模板＋卡片資料；Progress＝最近一篇病程＋卡片資料 */
+function noteStartF(type, card, tpl) {
+  const pre = notePrefill(type, card); const f = {};
+  if (type === 'adm') {
+    for (const [k, v] of Object.entries(tpl || {})) if (v && String(v).trim()) f[k] = v;
+    for (const [k, v] of Object.entries(pre)) {
+      if (k === 'item05' && f[k] && /^Drug allergy:.*$/m.test(f[k])) { f[k] = f[k].replace(/^Drug allergy:.*$/m, 'Drug allergy: ' + v.replace(/^Allergy:\s*/, '')); continue; } // 卡片有過敏：直接改掉模板的「Drug allergy: denied…」那行
+      f[k] = f[k] && !/^adi/.test(k) ? f[k] + '\n' + v : v; // 文字區：模板在前、卡片資料接後面；小格（體溫、血壓…）以卡片為準
+    }
+  } else Object.assign(f, pre);
+  return f;
+}
+function notePrefill(type, card) {
+  const f = {}; if (!card) return f;
+  const vit = noteVitalsText(card); const labs = noteLabsText(card);
+  if (type === 'prg') {
+    const o = [vit && 'Vital signs: ' + vit, labs && 'Lab:\n' + labs].filter(Boolean).join('\n');
+    if (o) f.o1 = o;
+    const y = noteYesterday(card);
+    if (y) { if (y.desc) f.desc = y.desc; if (y.s) f.s1 = y.s; if (y.a) f.a1 = y.a; if (y.p) f.p1 = y.p; }
+  } else if (type === 'adm') {
+    const v = noteLastVitals(card);
+    if (v.T != null) f.adibt = String(v.T); if (v.HR != null) f.adipr = String(v.HR); if (v.RR != null) f.adirr = String(v.RR);
+    if (v.SBP != null) f.adibph = String(v.SBP); if (v.DBP != null) f.adibpl = String(v.DBP);
+    if (card.hw) { if (card.hw[0] != null) f.aditall = String(card.hw[0]); if (card.hw[1] != null) f.adiweigh = String(card.hw[1]); if (card.hw[2] != null) f.adibmi = String(card.hw[2]); }
+    if (card.al && card.al.length) f.item05 = 'Allergy: ' + card.al.join('; ');
+    if (labs) f.item14 = labs;
+    if (card.dx && card.dx.length) f.item12 = '[Active]\n' + card.dx.map((d) => '#. ' + d).join('\n');
+  }
+  return f;
+}
+
+
 /* ---- card-build ---- */
 /* ===== 把已擷取的資料模組整理成「卡片 JSON」（精簡、去識別化、準備壓縮進 QR） ===== */
 
@@ -4828,6 +5234,7 @@ function buildCard(alias, M, now, opts) {
       if (r.icd && r.icd.length) o.ic = r.icd;
       if (r.joint && r.joint.length) o.jt = r.joint;
       if (r.findings) o.f = r.findings;
+      if (!(o.pre || o.post || o.an || o.nm || o.ic || o.jt || o.f)) { o.nb = r.nb || (r.parsed ? 'e' : 'c'); if (o.nb === 'c' && M.surgery.max) o.mx = M.surgery.max; } // 沒有內文的原因：c＝超過只抓最近幾筆／不在時間範圍、e＝HIS 那筆是空的、f＝沒讀到
       return o;
     });
   }
@@ -4870,6 +5277,8 @@ function buildCard(alias, M, now, opts) {
     card.nt = { d: b.dt, n: M.notes.bodies.length, s: NS.filter((k) => b.sec[k]).map((k) => [k, cutNL(b.sec[k], L(1000))]) };
     if (lim === Infinity && M.notes.bodies.length > 1) card.nt.x = M.notes.bodies.slice(1, 40).map((y) => [y.dt, secOf(y)]);
   }
+  if (M.nurseAdm && M.nurseAdm.rows && M.nurseAdm.rows.length) card.na = M.nurseAdm.rows.slice(0, 80).map((r) => [String(r[0]).slice(0, 20), String(r[1]).slice(0, 40), String(r[2]).slice(0, L(600))]);
+  else if (M.nurseAdm && M.nurseAdm.text) card.na = cutNL(M.nurseAdm.text, L(3000));
   if (M.nursing && M.nursing.records) {
     card.nur = M.nursing.records
       .map((r) => ({ o: off(r.time), c: cutNL(r.content, L(600)) }))
@@ -5256,8 +5665,100 @@ function showCloudOverlay(alias) {
 }
 
 
+/* ---- draft-page ---- */
+/* HIS 的「Progress Note 新增頁」與「Admission Note 編輯頁」：加一顆「帶入手機草稿」。
+   這是腳本第一個會「寫進」HIS 頁面的功能，所以限制很死：
+   - 只在上面兩種頁面出現（notePageKind 用網址路徑＋action 判斷）
+   - 只對文字框／文字區／勾選框設值並送出 input/change 事件；絕不點 HIS 的任何按鈕（暫時存檔、送出、重新填寫、帶入、清除內容…）
+   - 床號必須和草稿一致（progress：ward＋bedno；admission：adiward＋adibed），不一致就擋下，沒有「強制帶入」
+   - 預設不蓋掉頁面上已經有字的欄位（要勾「覆蓋」才會蓋）
+   - 帶入後使用者自己檢查、自己按 HIS 的送出 */
+function draftPageInit(env) {
+  const doc = env.doc;
+  const kind = notePageKind(env.loc);
+  if (!kind) return null;
+  if (doc.getElementById('hwh-draft')) return null;
+  const form = NOTE_FORMS[kind];
+  const labelOf = new Map(noteFieldList(kind).map((f) => [f.k, f.l]));
+  const mk = (tag, css, text) => { const e = doc.createElement(tag); if (css) e.style.cssText = css; if (text != null) e.textContent = text; return e; };
+  let loaded = null; let busy = false;
+
+  const host = mk('div', 'position:fixed;right:14px;bottom:14px;z-index:2147483000;font:13px/1.5 "Microsoft JhengHei",sans-serif;color:#222;');
+  host.id = 'hwh-draft';
+  const toggle = mk('button', 'background:#2a6df4;color:#fff;border:0;border-radius:20px;padding:9px 16px;font-size:14px;box-shadow:0 2px 10px rgba(0,0,0,.35);cursor:pointer;', '帶入手機草稿');
+  toggle.type = 'button';
+  const panel = mk('div', 'display:none;width:300px;margin-bottom:8px;background:#fff;border:1px solid #888;border-radius:10px;padding:10px 12px;box-shadow:0 4px 18px rgba(0,0,0,.35);');
+  const title = mk('div', 'font-weight:700;margin-bottom:4px;', form.name + ' 草稿');
+  const msg = mk('div', 'min-height:1.5em;white-space:pre-wrap;word-break:break-word;margin:4px 0 8px;');
+  const owLab = mk('label', 'display:flex;gap:6px;align-items:center;margin:4px 0;font-size:12px;');
+  const ow = mk('input'); ow.type = 'checkbox';
+  owLab.append(ow, doc.createTextNode('頁面已有內容的欄位也覆蓋'));
+  const row = mk('div', 'display:flex;gap:8px;');
+  const bRead = mk('button', 'flex:1;padding:6px;cursor:pointer;', '1. 讀取手機草稿'); bRead.type = 'button';
+  const bFill = mk('button', 'flex:1;padding:6px;cursor:pointer;', '2. 帶入'); bFill.type = 'button'; bFill.disabled = true;
+  row.append(bRead, bFill);
+  const foot = mk('div', 'margin-top:8px;font-size:11px;color:#666;', '只會填欄位，不會按「暫時存檔」或「送出」；填完請自己檢查再送。');
+  panel.append(title, msg, owLab, row, foot);
+  host.append(panel, toggle);
+  doc.body.appendChild(host);
+
+  const say = (t, bad) => { msg.textContent = t; msg.style.color = bad ? '#c0392b' : '#222'; };
+  const pageBed = () => notePageBed(doc, kind);
+  toggle.onclick = () => { panel.style.display = panel.style.display === 'none' ? 'block' : 'none'; if (panel.style.display === 'block' && !msg.textContent) say('頁面床號：' + (pageBed() || '（還沒選病人）') + '\n按「讀取」把手機上這床的草稿抓下來。'); };
+
+  async function read() {
+    if (busy) return; busy = true; loaded = null; bFill.disabled = true;
+    try {
+      const bed = pageBed();
+      if (!bed) { say('讀不到頁面的床號（請先在 HIS 選好病人，讓床號欄有資料）', true); return; }
+      if (!env.ready()) { say('還沒設定雲端同步（Tampermonkey 選單 → 傳到手機（Google Sheet）設定）', true); return; }
+      say('讀取中…');
+      const r = await env.pull();
+      let hit = null; const others = [];
+      for (const [alias, m] of Object.entries(r.memos || {})) {
+        const d = m && m.dr ? noteDraftClean(kind, m.dr[kind]) : null;
+        if (!d || noteDraftEmpty(d)) continue;
+        if (noteBedOfAlias(alias) === bed) hit = { alias, m, d }; else others.push(alias);
+      }
+      if (!hit) { say('手機上沒有 ' + bed + ' 的 ' + form.short + ' 草稿' + (others.length ? '\n（有草稿的床：' + others.join('、') + '）' : '') + '\n床號以手機卡片為準；手機要先按同步。', true); return; }
+      loaded = { bed, alias: hit.alias, memo: hit.m, draft: hit.d };
+      const n = Object.keys(hit.d.f).length;
+      say('找到 ' + hit.alias + ' 的草稿：' + n + ' 個欄位，手機更新於 ' + new Date(hit.d.ts).toLocaleString('zh-TW', { hour12: false }) + (hit.d.filled ? '\n（之前已帶入過一次）' : '') + '\n確認頁面床號是 ' + bed + ' 後按「帶入」。');
+      bFill.disabled = false;
+    } catch (e) { say('讀取失敗：' + ((e && e.message) || e), true); } finally { busy = false; }
+  }
+
+  async function fill() {
+    if (busy || !loaded) return; busy = true;
+    try {
+      const bed = pageBed();
+      if (!bed || bed !== loaded.bed) { // 床號一定要一致；沒有強制選項
+        const want = loaded.bed; loaded = null; bFill.disabled = true;
+        say('床號不符，已擋下：頁面是 ' + (bed || '（空）') + '，草稿是 ' + want + '。請重新讀取。', true); return;
+      }
+      const res = noteFill(doc, kind, loaded.draft, { overwrite: ow.checked });
+      const nm = (arr) => arr.map((k) => labelOf.get(k) || k).join('、');
+      let t = '已帶入 ' + res.filled.length + ' 個欄位。請逐欄檢查後自己送出。';
+      if (res.kept.length) t += '\n頁面已有內容、沒覆蓋：' + nm(res.kept) + '（要蓋掉請勾「覆蓋」再按一次）';
+      if (res.missing.length) t += '\n頁面上找不到：' + nm(res.missing);
+      if (res.skipped.length) t += '\n唯讀／不支援、略過：' + nm(res.skipped);
+      say(t, !!(res.missing.length || res.skipped.length));
+      try { // 回寫「已帶入」時間，手機上會顯示
+        const dr = Object.assign({}, loaded.memo.dr || {}); const cur = Object.assign({}, loaded.draft, { filled: env.now() });
+        dr[kind] = cur;
+        await env.push({ a: loaded.alias, note: loaded.memo.note || null, ink: loaded.memo.ink || null, dr }, loaded.memo.n || 0);
+        loaded.draft = cur; loaded.memo = Object.assign({}, loaded.memo, { dr });
+      } catch (e) { msg.textContent += '\n（欄位已填好，但「已帶入」標記沒傳回手機：' + ((e && e.message) || e) + '）'; }
+    } finally { busy = false; }
+  }
+  bRead.onclick = read; bFill.onclick = fill;
+  return { host, read, fill, say, panel, toggle, ow };
+}
+
+
 /* ---- app ---- */
 /* ===== 腳本主體：儲存、面板、各頁面流程（需要 Tampermonkey 的 GM_* API） ===== */
+'use strict';
 
 const CFG_DEFAULT = {
   hours: 24, // 護理紀錄回溯小時數
@@ -5268,12 +5769,11 @@ const CFG_DEFAULT = {
   labsRows: 10, // 累積檢驗每種表保留幾筆
   tprHours: 96, // TPR 保留多久（0＝整個住院）
   labsHours: 0, // 累積檢驗只留幾小時內的（0＝不限，只受筆數上限）
-  reportHours: 336, // 一般報告清單回溯小時數（0＝從入院算起）
-  detailHours: 336, // 抓報告內文的回溯小時數
+  reportDays: 14, // 一般報告回溯天數（日曆日：1＝今天＋昨天；0＝從入院那天算起），清單、內文、資料包共用
   detailMax: 8, // 最多抓幾份報告內文
   cumulative: ['(累積)CBC', '(累積)SMAC'],
   nisBackPages: 1, // 紀錄整合自動往前翻幾頁（每頁一週）
-  detailRe: '.', surgMax: 6, surgHours: 0,
+  detailRe: '.', surgMax: 12, surgHours: 0,
   detailSkipSpec: 'blood|serum|plasma|urine|bld|stool', // 檢驗類檢體：已有累積報告，不抓內文
   detailKeepRe: 'cultur|gram|smear|path|pcr|cytolog',
 };
@@ -5285,7 +5785,7 @@ const ITEMS = [ // [id, 名稱, 時間窗欄位, 單位]
   ['tpr', '生命徵象 TPR＋血氧', 'tprHours', 'hr'],
   ['hw', '身高體重'],
   ['labs', '檢驗（CBC／SMAC 累積）', 'labsHours', 'hr'],
-  ['reports', '一般報告（清單與內文）', 'reportHours', 'hr'],
+  ['reports', '一般報告（清單與內文）', 'reportDays', '天'],
   ['surgery', '手術紀錄', 'surgHours', 'hr'],
   ['admission', '住院病摘（入院紀錄：主訴／現在疾病／過去病史／臆斷）'],
   ['discharge', '出院病摘（最近幾篇）', 'dischargeN', '篇'],
@@ -5296,18 +5796,19 @@ const ITEMS = [ // [id, 名稱, 時間窗欄位, 單位]
   ['meds', '住院處方（使用中藥品）'],
   ['notes', '病程紀錄內文', 'notesHours', 'hr'],
   ['nursing', '護理紀錄（NIS）', 'hours', 'hr'],
+  ['nurseAdm', '護理入院評估（NIS，入院評估PDF）'],
   ['nis', 'I/O 紀錄整合（NIS，含前一週）'],
 ];
 const ALL_ON = Object.fromEntries(ITEMS.flatMap((x) => [[x[0], true]].concat(x[4] ? [[x[4][0], true]] : [])));
 const PRESET_DEF = {
   // 查房（完整）：同上，加讀最新一篇住院病摘（主訴／現在疾病／過去病史／臆斷）
-  AF: { label: '查房（完整）', on: Object.assign({}, ALL_ON, { discharge: false, opd: false, opdAll: false, er: false }), win: { tprHours: 24, labsHours: 24, labsRows: 40, reportHours: 24, detailMax: 5, surgMax: 3, surgHours: 24, hours: 24, nisBackPages: 1, dischargeN: 1, notesHours: 24 } },
+  AF: { label: '查房（完整）', on: Object.assign({}, ALL_ON, { discharge: false, opd: false, opdAll: false, er: false, nurseAdm: false }), win: { tprHours: 24, labsHours: 120, labsRows: 40, reportDays: 1, detailMax: 5, surgMax: 3, surgHours: 24, hours: 24, nisBackPages: 1, dischargeN: 1, notesHours: 24 } },
   // 查房（精簡）：每天查房用，不讀住院病摘（原本的「A 查房」，各人自訂的項目設定沿用）
-  A: { label: '查房（精簡）', on: Object.assign({}, ALL_ON, { admission: false, discharge: false, opd: false, opdAll: false, er: false }), win: { tprHours: 24, labsHours: 24, labsRows: 40, reportHours: 24, detailMax: 5, surgMax: 3, surgHours: 24, hours: 24, nisBackPages: 1, dischargeN: 1, notesHours: 24 } },
+  A: { label: '查房（精簡）', on: Object.assign({}, ALL_ON, { admission: false, discharge: false, opd: false, opdAll: false, er: false, nurseAdm: false }), win: { tprHours: 24, labsHours: 120, labsRows: 40, reportDays: 1, detailMax: 5, surgMax: 3, surgHours: 24, hours: 24, nisBackPages: 1, dischargeN: 1, notesHours: 24 } },
   // 接新病人：剛入院，住院中的生命徵象／醫囑／處置／處方／病程／護理／I/O 都還沒有，不抓；住院病摘也還沒寫，不抓；抓的是過去的紀錄
-  B: { label: '接新病人', on: Object.assign({}, ALL_ON, { admission: false, tpr: false, orders: false, treat: false, meds: false, notes: false, nursing: false, nis: false }), win: { tprHours: 72, labsHours: 0, labsRows: 10, reportHours: 336, detailMax: 8, surgMax: 6, surgHours: 0, hours: 24, nisBackPages: 1, dischargeN: 1, notesHours: 0 } },
+  B: { label: '接新病人', on: Object.assign({}, ALL_ON, { admission: false, tpr: false, orders: false, treat: false, meds: false, notes: false, nursing: false, nis: false }), win: { tprHours: 72, labsHours: 120, labsRows: 10, reportDays: 3, detailMax: 8, surgMax: 20, surgHours: 0, hours: 24, nisBackPages: 1, dischargeN: 1, notesHours: 0 } },
   // 報新病人：整個住院的資料（0＝不設時間限制，HIS 頁面給多少抓多少）；住院病摘與最新出院病摘若是同一次入院，只讀出院病摘
-  C: { label: '報新病人', on: Object.assign({}, ALL_ON), win: { tprHours: 0, labsHours: 0, labsRows: 40, reportHours: 0, detailMax: 40, surgMax: 10, surgHours: 0, hours: 0, nisBackPages: 2, dischargeN: 3, notesHours: 0 } },
+  C: { label: '報新病人', on: Object.assign({}, ALL_ON, { nurseAdm: false }), win: { tprHours: 0, labsHours: 120, labsRows: 40, reportDays: 5, detailMax: 40, surgMax: 20, surgHours: 0, hours: 0, nisBackPages: 2, dischargeN: 3, notesHours: 0 } },
 };
 /* 「整個住院」的時間下限：生命徵象、一般報告等清單會跨好幾次住院串在一起，窗口填 0 時就從本次入院時間算起 */
 const admitDate = (alias) => { const a = getData(alias).modules.admit; return a && a.start ? new Date(a.start.replace(/\//g, '-').replace(' ', 'T') + ':00') : null; };
@@ -5316,20 +5817,23 @@ const surgInWin = (dateTxt, hours) => { const d = dateIn(dateTxt); if (!d) retur
 /* 依套餐產生某位病人的資料包 */
 function packFor(alias, mode) {
   const p = presetFor(mode);
-  return buildPack(alias, getData(alias).modules, { mode, days: p.win.tprHours > 0 ? Math.max(1, Math.ceil(p.win.tprHours / 24)) : 400, reportHours: p.win.reportHours, labRows: p.win.labsRows, off: Object.entries(p.on).filter(([, v]) => !v).map(([k]) => k) });
+  return buildPack(alias, getData(alias).modules, { mode, days: p.win.tprHours > 0 ? Math.max(1, Math.ceil(p.win.tprHours / 24)) : 400, reportDays: p.win.reportDays, labRows: p.win.labsRows, off: Object.entries(p.on).filter(([, v]) => !v).map(([k]) => k) });
 }
 const curMode = () => { const m = GM_getValue('hwh:mode', 'A'); return PRESET_DEF[m] ? m : 'A'; };
 function presetFor(mode) {
   const d = PRESET_DEF[mode] || PRESET_DEF.A;
   const u = GM_getValue('hwh:preset:' + mode, null) || {};
-  return { on: Object.assign({}, d.on, u.on || {}), win: Object.assign({}, d.win, u.win || {}) };
+  const win = Object.assign({}, d.win, u.win || {});
+  if (u.win && u.win.reportDays == null && u.win.reportHours != null) win.reportDays = u.win.reportHours > 0 ? Math.ceil(u.win.reportHours / 24) : 0; // 舊版存的是小時
+  delete win.reportHours; delete win.detailHours;
+  return { on: Object.assign({}, d.on, u.on || {}), win };
 }
 /* 開始收集：把套餐展開成「本次要抓哪些、時間窗多長」，存起來讓所有視窗（病人頁、NIS、子分頁）共用 */
 function applyRun(mode) {
   const p = presetFor(mode);
   const w = p.win;
   GM_setValue('hwh:run', { mode, on: p.on, ts: Date.now() });
-  GM_setValue('hwh:runcfg', { tprHours: w.tprHours, reportHours: w.reportHours, detailHours: w.reportHours, labsHours: w.labsHours, detailMax: w.detailMax, surgMax: w.surgMax, surgHours: w.surgHours, labsRows: w.labsRows, hours: w.hours, nisBackPages: w.nisBackPages, dischargeN: w.dischargeN, notesHours: w.notesHours });
+  GM_setValue('hwh:runcfg', { tprHours: w.tprHours, reportDays: w.reportDays, labsHours: w.labsHours, detailMax: w.detailMax, surgMax: w.surgMax, surgHours: w.surgHours, labsRows: w.labsRows, hours: w.hours, nisBackPages: w.nisBackPages, dischargeN: w.dischargeN, notesHours: w.notesHours });
   return p;
 }
 const runOn = (id) => { const r = GM_getValue('hwh:run', null); return !r || !r.on || r.on[id] !== false; };
@@ -5339,7 +5843,7 @@ const stepItem = (sid) => (sid.startsWith('cum:') ? 'labs' : sid === 'spo2' ? 't
  * 腳本只允許點「查詢類」按鈕（選單、查詢、翻頁、開子系統的入口），
  * 任何標籤含編輯／刪除／DC／送出／開立／簽／帶入／清除…的元素一律拒絕。 */
 const DENY_RE = /編輯|Ditto|刪除|DC|停藥|送出|確定|儲存|開立|簽|帶入|清除|新增|組套|移除|列印|登出|離開|取消/;
-const ALLOW_LABELS = new Set(['TPR', '生命徵象', '一般報告', '查詢', '住院處方', '檢查驗醫囑', '治療處置', '病程紀錄', '護理紀錄PDF', '紀錄整合查詢', '第一頁', '前一頁', '下一頁', '最後頁', '顯示一天', '顯示三天', '顯示七天', '重新整理', '連結NIS', '護理紀錄', '手術紀錄', '手術紀錄明細', '住院病摘', '住院病摘明細','住院病歷', '出院病摘', '出院病摘明細', '門診紀錄', '門診明細', '急診紀錄', '急診明細']);
+const ALLOW_LABELS = new Set(['TPR', '生命徵象', '一般報告', '查詢', '住院處方', '檢查驗醫囑', '治療處置', '病程紀錄', '護理紀錄PDF', '入院評估PDF', '紀錄整合查詢', '第一頁', '前一頁', '下一頁', '最後頁', '顯示一天', '顯示三天', '顯示七天', '重新整理', '連結NIS', '護理紀錄', '手術紀錄', '手術紀錄明細', '住院病摘', '住院病摘明細','住院病歷', '出院病摘', '出院病摘明細', '門診紀錄', '門診明細', '急診紀錄', '急診明細']);
 function safeClick(el, label) {
   const txt = norm(el.value || el.textContent || el.title || '');
   if (DENY_RE.test(txt) || DENY_RE.test(label)) throw new Error('已阻擋：' + (txt || label));
@@ -5484,7 +5988,7 @@ function makePanel(title) {
   };
 }
 
-const MOD_LABEL = { tpr: '生命徵象TPR', spo2: '血氧', hw: '身高體重', labs: '檢驗', reports: '一般報告', nis: 'I/O(NIS)', meds: '處方', orders: '醫囑', treat: '治療處置', notes: '病程清單', nursing: '護理紀錄', surgery: '手術紀錄', hint: '住院註記提示', admission: '住院病摘', discharge: '出院病摘', opd: '門診紀錄', er: '急診紀錄', extra: '補充頁' };
+const MOD_LABEL = { tpr: '生命徵象TPR', spo2: '血氧', hw: '身高體重', labs: '檢驗', reports: '一般報告', nis: 'I/O(NIS)', meds: '處方', orders: '醫囑', treat: '治療處置', notes: '病程清單', nursing: '護理紀錄', nurseAdm: '護理入院評估', surgery: '手術紀錄', hint: '住院註記提示', admission: '住院病摘', discharge: '出院病摘', opd: '門診紀錄', er: '急診紀錄', extra: '補充頁' };
 const ERR_ROUTE = { orders: 'orders', treat: 'treat', meds: 'meds', notes: 'notes', nis: 'nis' };
 function checklist(alias) {
   const d = getData(alias);
@@ -5646,9 +6150,9 @@ function emrSteps(c) {
         const dateTxt = norm(tr.querySelector('a').textContent);
         const rec = m.list.find((r) => r.date === dateTxt && !r.parsed) || m.list.find((r) => !r.parsed);
         const before = norm(box() ? box().textContent : '');
-        try { safeClick(tr.querySelector('a'), '手術紀錄明細'); } catch (e) { fail++; continue; }
+        try { safeClick(tr.querySelector('a'), '手術紀錄明細'); } catch (e) { fail++; if (rec) rec.nb = 'f'; continue; }
         const got = await waitFor(() => { const t = norm(box() ? box().textContent : ''); return t && t !== before ? t : null; }, 8000, 300);
-        if (!got || !rec) { fail++; continue; }
+        if (!got || !rec) { fail++; if (rec) rec.nb = norm(box() ? box().textContent : '') ? 'f' : 'e'; continue; } // e＝HIS 那筆是空的；f＝點了但內容沒有更新（可能沒讀到）
         await waitStable(() => norm(box() ? box().textContent : ''), 500, 3000, 150);
         const text = (box().innerText || box().textContent || '').split('\n').map((l) => l.trim()).filter(Boolean).join('\n');
         Object.assign(rec, parseSurgeryDetail(scrubText(text, phi)));
@@ -5657,9 +6161,9 @@ function emrSteps(c) {
         // <pre> 裡面通常只有發現與程序本文（標題「手術發現暨程序」在外面）；有標題就從標題之後開始
         if (pre && pre.textContent.trim()) rec.findings = scrubText(reflowPre(pre.textContent, /^手術發現暨程序/), phi);
         rec.findings = (rec.findings || '').slice(0, 6000);
-        rec.parsed = 1;
+        rec.parsed = 1; delete rec.nb;
       }
-      saveModule(alias, 'surgery', { list: m.list, hours: c.surgHours });
+      saveModule(alias, 'surgery', { list: m.list, hours: c.surgHours, max: c.surgMax });
       if (fail && fail === rowsA.length) throw new Error('手術紀錄內文沒有出現');
     },
     trigger() { const a = menuLink('手術紀錄'); if (!a) throw new Error('找不到「手術紀錄」選單'); safeClick(a, '手術紀錄'); },
@@ -5669,8 +6173,8 @@ function emrSteps(c) {
     ready: () => !!activeRoot(document).querySelector('#reslist'),
     capture(alias) {
       const list = parseReportList(document) || [];
-      const since = winSince(alias, c.reportHours, 3600000);
-      saveModule(alias, 'reports', { list: list.filter((r) => { const d = parseDT(r.date, ''); return d && d >= (/\d:\d\d|\d{4}\s*$/.test(norm(r.date).replace(/^\S+\s*/, '')) ? since : new Date(since.getFullYear(), since.getMonth(), since.getDate())); }), details: [] });
+      const since = dayCut(c.reportDays, new Date(), admitDate(alias));
+      saveModule(alias, 'reports', { list: list.filter((r) => { const d = parseDT(r.date, ''); return d && d >= since; }), details: [] });
     },
     async after(alias) { await fetchReportDetails(alias, c); },
     trigger() { const a = menuLink('一般報告'); if (!a) throw new Error('找不到一般報告選單'); safeClick(a, '一般報告'); },
@@ -5811,7 +6315,7 @@ async function fetchReportDetails(alias, c) {
   const re = new RegExp(c.detailRe, 'i');
   const skipSpec = new RegExp(c.detailSkipSpec, 'i');
   const keepName = new RegExp(c.detailKeepRe, 'i');
-  const since = winSince(alias, c.detailHours, 3600000);
+  const since = dayCut(c.reportDays, new Date(), admitDate(alias));
   const table = activeRoot(document).querySelector('#reslist');
   if (!table) return;
   const { headers } = readTable(table);
@@ -5885,7 +6389,7 @@ async function runQueue(ui, alias) {
       GM_setValue('hwh:t:subs', Date.now());
       continue;
     }
-    if (!step) { clearQ(); ui.status('收集完成' + (q.failed && q.failed.length ? '；略過：' + q.failed.join('、') : '') + '\n' + (ui.nisMsg || '') + (runOn('nursing') || runOn('nis') ? 'NIS 的 I/O 與護理紀錄結果請看 NIS 視窗面板。' : '') + '\n' + timingLine()); if (!(await batchFinish(ui, alias))) await autoSend(ui, alias); return; }
+    if (!step) { clearQ(); ui.status('收集完成' + (q.failed && q.failed.length ? '；略過：' + q.failed.join('、') : '') + '\n' + (ui.nisMsg || '') + (runOn('nursing') || runOn('nis') || runOn('nurseAdm') ? 'NIS 的 I/O 與護理紀錄結果請看 NIS 視窗面板。' : '') + '\n' + timingLine()); if (!(await batchFinish(ui, alias))) await autoSend(ui, alias); return; }
     ui.status((ui.nisMsg || "") + `收集中…（${q.i + 1}/${q.order.length}）${step.label}`);
     if (step.exec) { await step.exec(); q.i++; saveQ(q); continue; }
     const ready = await waitFor(() => step.ready(), 1500, 250);
@@ -5954,13 +6458,13 @@ async function startQueue(ui, alias) {
   if (adm || admDept || bn.age) saveModule(alias, 'admit', { start: adm || '', dept: admDept || '', age: bn.age || '' });
   const c = cfg();
   let nisMsg = '';
-  const wantNis = runOn('nursing') || runOn('nis');
+  const wantNis = runOn('nursing') || runOn('nis') || runOn('nurseAdm');
   try {
     if (!wantNis) throw Object.assign(new Error('這個套餐沒有勾 NIS 項目，不開 NIS 視窗'), { skip: true });
     // 「連結NIS」鈕在「護理紀錄」分頁裡：本頁還沒開過這個分頁就先開（選單項目，和開手術紀錄一樣只是顯示頁面）
     if (!pickNisButton()) {
       const a = menuLink('護理紀錄');
-      if (a) { ui.status('開啟護理紀錄分頁（取得「連結NIS」鈕）…'); safeClick(a, '護理紀錄'); await waitFor(() => pickNisButton(), 8000, 300); }
+      if (a) { ui.status('開啟護理紀錄分頁（取得「連結NIS」鈕）…'); safeClick(a, '護理紀錄'); await waitFor(() => pickNisButton(), 8000, 100); }
     }
     const r = openNis();
     nisMsg = r ? '已開啟 NIS 視窗' + r + '；' : '本頁沒有「連結NIS」鈕（選單找不到「護理紀錄」或分頁沒載入）；';
@@ -5968,12 +6472,13 @@ async function startQueue(ui, alias) {
   ui.nisMsg = nisMsg;
   if (nisMsg.startsWith('已開啟')) {
     setTimeout(() => {
-      if (GM_getValue('hwh:autoNis', 0)) {
-        GM_deleteValue('hwh:autoNis');
+      const stamp = GM_getValue('hwh:autoNis', 0);
+      if (stamp) {
         ui.nisMsg = 'NIS 視窗沒有開出來（瀏覽器擋了沒有點擊的彈窗）：在此頁任意處點一下，我會立刻重開；';
-        armOnClick(() => { const r = openNis(); ui.nisMsg = r ? '已開啟 NIS 視窗' + r + '；' : 'NIS：本頁沒有「連結NIS」鈕；'; });
+        // 點下去前如果 NIS 視窗其實已經開好了（旗標被它清掉），就不要再開第二個
+        armOnClick(() => { if (GM_getValue('hwh:autoNis', 0) !== stamp) { ui.nisMsg = 'NIS 視窗已開啟；'; return; } const r = openNis(); ui.nisMsg = r ? '已開啟 NIS 視窗' + r + '；' : 'NIS：本頁沒有「連結NIS」鈕；'; });
       }
-    }, 10000);
+    }, 7000);
   }
   const order = emrSteps(c).filter((s) => s.id === 'subs' ? ['orders', 'treat', 'meds', 'notes'].some(runOn) : runOn(stepItem(s.id))).map((s) => s.id);
   try { sessionStorage.removeItem('hwh:lastSig'); } catch (e) { /* ignore */ }
@@ -6034,7 +6539,7 @@ async function autoSend(ui, alias) {
   if (!GM_getValue('hwh:xferAuto', false)) return;
   const run = GM_getValue('hwh:run', null);
   if (!run || GM_getValue('hwh:xferDone', 0) === run.ts) return;
-  const need = ['nursing', 'nis'].filter((k) => run.on[k] !== false);
+  const need = ['nursing', 'nis', 'nurseAdm'].filter((k) => run.on[k] !== false);
   ui.status((ui.statusText() || '') + '\n等 NIS 資料後自動傳送…');
   await waitFor(() => nisSettled(alias, run, need), 90000, 400);
   ui.status(String(ui.statusText() || '').replace(/\n計時[\s\S]*$/, '') + '\n' + timingLine());
@@ -6084,11 +6589,11 @@ function addItemsPanel(ui, sel, refresh) {
       const rt = document.createElement('span');
       rt.style.cssText = 'display:flex;align-items:center;justify-content:flex-end;gap:2px;width:74px;flex:none;';
       if (wkey) {
-        const zero = /hours$/i.test(wkey);
+        const zero = /(hours|days)$/i.test(wkey);
         const n = document.createElement('input');
         n.type = 'number'; n.min = zero ? '0' : '1'; n.value = String(p.win[wkey]); n.style.cssText = 'width:44px;font-size:12px;text-align:right;';
         if (zero) n.title = '0＝不設限（生命徵象、報告、護理從入院時間算起）';
-        n.onchange = () => { const v = parseInt(n.value, 10); if (v > 0 || (zero && v === 0)) { p.win[wkey] = v; if (wkey === 'reportHours') p.win.detailHours = v; saveUser(mode, p.on, p.win); } else n.value = String(p.win[wkey]); };
+        n.onchange = () => { const v = parseInt(n.value, 10); if (v > 0 || (zero && v === 0)) { p.win[wkey] = v; saveUser(mode, p.on, p.win); } else n.value = String(p.win[wkey]); };
         const u = document.createElement('span'); u.textContent = unit; u.style.cssText = 'width:22px;text-align:left;';
         rt.append(n, u);
       }
@@ -6096,7 +6601,7 @@ function addItemsPanel(ui, sel, refresh) {
       itemBox.appendChild(row);
     }
     const tip = document.createElement('div');
-    tip.textContent = 'hr／天 填 0＝不設限（生命徵象、報告、護理從入院時間算起）';
+    tip.textContent = 'hr／天 填 0＝不設限（生命徵象、報告、護理從入院時間算起）。一般報告的「天」是日曆日：1＝今天＋昨天，2＝到前天。';
     tip.style.cssText = 'color:#777;font-size:11px;margin-top:2px;';
     itemBox.appendChild(tip);
     const reset = document.createElement('button');
@@ -6177,7 +6682,7 @@ async function batchFinish(ui, alias) { // runQueue 結束時呼叫：等 NIS �
   const b = batchHere();
   if (!b) return false;
   const run = GM_getValue('hwh:run', null) || { ts: 0, on: {} };
-  const need = ['nursing', 'nis'].filter((k) => run.on[k] !== false);
+  const need = ['nursing', 'nis', 'nurseAdm'].filter((k) => run.on[k] !== false);
   const t0 = Date.now();
   const blocked = () => GM_getValue('hwh:autoNis', 0) && Date.now() - GM_getValue('hwh:autoNis', 0) > 12000;
   if (need.length) await waitFor(() => nisSettled(alias, run, need) || blocked(), 90000, 400);
@@ -6276,7 +6781,10 @@ async function listPage() {
   draw();
   setInterval(draw, 2000);
   // 所屬病人是頁面載入後才填進表格的：有了才預設選它，沒有就先看查詢結果
-  waitFor(() => all().some((x) => x.src === 'own'), 8000, 500).then((ok) => { if (!ok && all().some((x) => x.src === 'query')) srcSel.value = 'query'; sig = ''; draw(); });
+  let autoQ = false; // 8 秒內沒等到所屬病人而暫時切到查詢結果：之後所屬病人載入完，就自動切回來（使用者自己選過就不動）
+  srcSel.addEventListener('change', () => { autoQ = false; });
+  waitFor(() => all().some((x) => x.src === 'own'), 8000, 500).then((ok) => { if (!ok && all().some((x) => x.src === 'query')) { srcSel.value = 'query'; autoQ = true; } sig = ''; draw(); });
+  setInterval(() => { if (autoQ && all().some((x) => x.src === 'own')) { autoQ = false; srcSel.value = 'own'; sig = ''; draw(); } }, 1500);
 }
 
 /* 收集時 HIS 自己的 DataTables 偶爾會跳「Incorrect column count」警告視窗（切換累積檢驗類型、表頭和資料欄數暫時不一致）：
@@ -6523,6 +7031,36 @@ async function nisShellPage() {
     note(`✔ 已擷取護理紀錄：全部 ${records.length} 筆，${c.hours > 0 ? '過去 ' + c.hours + ' 小時' : '本次住院全部'} ${out.length} 筆 → ${cur.alias}`);
     nisState.nursingOk = true;
   };
+  const grabNurseAdm = async () => { // 「入院評估PDF」（#mm15）：護理師在入院時填的評估；版面不固定，整頁文字還原成行，去掉個資行後放進資料包
+    const cur = getCurrent();
+    if (!cur) throw new Error('尚無目前病人：請回到電子病歷病人頁按 F5 重新整理一次');
+    note('讀取護理入院評估 PDF…');
+    const fr = document.querySelector('#rightframe');
+    const isPdf = () => { try { return /\/NIS\/report\/Enter\/pdf\.do/.test(fr.contentWindow.location.pathname); } catch (e) { return false; } };
+    if (!isPdf()) {
+      const b = document.querySelector('#mm15');
+      if (!b) throw new Error('找不到「入院評估PDF」按鈕');
+      safeClick(b, '入院評估PDF');
+      await waitFor(isPdf, 12000);
+    }
+    if (!isPdf()) throw new Error('入院評估 PDF 沒有載入（這位病人可能沒有入院評估）');
+    const resp = await fetch(fr.contentWindow.location.href, { credentials: 'include' });
+    const buf = await resp.arrayBuffer();
+    if (typeof pdfjsLib === 'undefined') throw new Error('pdf.js 沒有載入');
+    if (!pdfjsLib.GlobalWorkerOptions.workerSrc) pdfjsLib.GlobalWorkerOptions.workerSrc = 'about:blank';
+    const doc = await pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
+    const pages = [];
+    for (let p = 1; p <= doc.numPages; p++) {
+      const tc = await (await doc.getPage(p)).getTextContent();
+      pages.push(tc.items.map((i) => ({ x: i.transform[4], y: i.transform[5], str: i.str, w: i.width })));
+    }
+    const r = parseNurseAdmPages(pages);
+    if (r.phi.mrn && cur.mrnHash && (await sha(r.phi.mrn)) !== cur.mrnHash) throw new Error('這份 PDF 的病人與目前病人不同，已略過');
+    const text = r.sel.join('\n').slice(0, 8000);
+    saveModule(cur.alias, 'nurseAdm', { text, rows: r.picked ? r.rows : [], pages: r.pages, lines: r.sel.length });
+    note(`✔ 已擷取護理入院評估（${r.picked ? "只留指定欄位" : "版面不符，改存全文"}）：${r.pages} 頁、${r.sel.length} 行 → ${cur.alias}` + (text ? "" : "（內容是空的）"));
+    nisState.admOk = true;
+  };
   const openGrid = () => {
     const b = document.querySelector('#mm14');
     if (!b) throw new Error('找不到「紀錄整合查詢」按鈕');
@@ -6530,6 +7068,7 @@ async function nisShellPage() {
     safeClick(b, '紀錄整合查詢');
     note('已開啟紀錄整合查詢，內容會自動擷取。');
   };
+  ui.button('抓入院評估', async () => { try { await grabNurseAdm(); } catch (e) { note('✘ ' + (e && e.message ? e.message : e)); } });
   ui.button('抓護理紀錄', async () => { try { await grabNursing(); } catch (e) { note('✘ ' + (e && e.message ? e.message : e)); } });
   ui.button('下載 PDF', () => {
     if (!nisState.pdf) throw new Error('請先按「抓護理紀錄」');
@@ -6559,10 +7098,11 @@ async function nisShellPage() {
   if (flag && Date.now() - flag < 60000) {
     GM_deleteValue('hwh:autoNis');
     GM_setValue('hwh:autoRunAt', Date.now()); // 讓紀錄整合視窗知道這是自動收集帶起來的，抓完可以自己關掉
+    if (runOn('nurseAdm')) { try { await grabNurseAdm(); } catch (e) { note('✘ 自動抓護理入院評估失敗：' + (e && e.message ? e.message : e)); } finally { finMark('nurseAdm'); } }
     if (runOn('nursing')) { try { await grabNursing(); } catch (e) { note('✘ 自動抓護理紀錄失敗：' + (e && e.message ? e.message : e)); } finally { finMark('nursing'); } }
     let gridOk = !runOn('nis'); // 這個套餐沒勾 I/O 就不開紀錄整合查詢
     if (runOn('nis')) { try { gridOk = await openGridVerified(); } catch (e) { note('✘ 紀錄整合：' + (e && e.message ? e.message : e)); } if (!gridOk) finMark('nis'); }
-    if (gridOk && (nisState.nursingOk || !runOn('nursing'))) { note('✔ 抓完，這個視窗即將自動關閉。'); closeSoon(ui); }
+    if (gridOk && (nisState.nursingOk || !runOn('nursing')) && (nisState.admOk || !runOn('nurseAdm'))) { note('✔ 抓完，這個視窗即將自動關閉。'); closeSoon(ui); }
     if (!gridOk) {
       note('→ 在這個視窗任意處點一下，我會在那一下裡重開紀錄整合查詢（瀏覽器只允許真人點擊開視窗）。');
       armOnClick(() => { openGridVerified().catch((e) => note('✘ 紀錄整合：' + (e && e.message ? e.message : e))); });
@@ -6581,7 +7121,7 @@ function registerMenus() {
   GM_registerMenuCommand('顯示目前資料包', () => {
     const cur = getCurrent();
     if (!cur) { alert('尚無目前病人'); return; }
-    const text = buildPack(cur.alias, getData(cur.alias).modules, { mode: 'A', days: 3, reportHours: cfg().reportHours });
+    const text = buildPack(cur.alias, getData(cur.alias).modules, { mode: 'A', days: 3, reportDays: cfg().reportDays });
     const w = window.open('', '_blank');
     if (w) { w.document.title = '資料包'; const pre = w.document.createElement('pre'); pre.style.whiteSpace = 'pre-wrap'; pre.textContent = text; w.document.body.appendChild(pre); }
   });
@@ -6594,6 +7134,16 @@ function registerMenus() {
     const host = location.hostname;
     const p = location.pathname;
     if ((host === 'web9.vghtpe.gov.tw' || host === 'rkeprd.vghtpe.gov.tw') && p.startsWith('/emr/qemr/')) return /[?&]action=findPatient/.test(location.search) ? await listPage() : await emrPage();
+    if (host === 'rkeprd.vghtpe.gov.tw' && notePageKind(location)) { // Progress／Admission 草稿帶入頁（唯一會寫進頁面的功能；只填文字欄位）
+      let keysP = null;
+      const keys = () => keysP || (keysP = cloudKeys(cloudCfg().p));
+      draftPageInit({
+        doc: document, loc: location, now: () => Date.now(), ready: cloudReady,
+        pull: async () => { const c = cloudCfg(); return cloudPull(c, await keys(), gmSend(c), 0); },
+        push: async (memo, prevN) => { const c = cloudCfg(); return cloudPutMemo(c, await keys(), memo, CLOUD_KEEP_H, gmSend(c), prevN); },
+      });
+      return;
+    }
     if (host === 'rkeprd.vghtpe.gov.tw') {
       if (p.startsWith('/IPDORD/')) return await captureRoute('orders');
       if (p.startsWith('/VGHTRTE/')) return await captureRoute('treat');
