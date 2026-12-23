@@ -11254,7 +11254,7 @@ const noteFieldSet = (type) => new Set(noteFieldList(type).map((f) => f.k));
 function noteDraftClean(type, d) {
   if (!NOTE_FORMS[type] || !d || typeof d !== 'object' || !d.f || typeof d.f !== 'object') return null;
   const ok = noteFieldSet(type); const f = {};
-  for (const [k, v] of Object.entries(d.f)) if (ok.has(k) && v != null && String(v).trim() !== '') f[k] = String(v).slice(0, 8000);
+  for (const [k, v] of Object.entries(d.f)) if (ok.has(k) && v != null && String(v).trim() !== '') f[k] = String(v).slice(0, 12000);
   return { f, ts: +d.ts || 0, filled: +d.filled || 0, pre: d.pre ? 1 : 0 };
 }
 const noteDraftEmpty = (d) => !d || !d.f || !Object.keys(d.f).length;
@@ -11271,7 +11271,7 @@ const NOTE_TPL_DEFAULT = {
   item03: '',
   item04: '',
   item16: '',
-  item05: 'Smoking: denied by the patient\nAlcohol: denied by the patient\nBetal nut: denied by the patient\nDrug allergy: denied by the patient\nFood allergy: denied by the patient\n\nTOCC history:\n 旅遊史(Travel): denied by the patient in recent two weeks\n 接觸史(Contact): denied by the patient in recent two weeks\n 群聚史(Cluster): denied by the patient in recent two weeks\n \n A.入院前14天內，產婦有無：發燒、腹瀉、咳嗽、流鼻水等疑似感染症狀？\n No: __v__ ; Yes: ____ , if yes, please list sypmtoms:\n B.入院前14天內，同住家人有無：發燒、腹瀉、咳嗽、流鼻水等疑似感染症狀？\n No: __v_ ; Yes: ____ , if yes, please list sypmtoms:\n C.入院前1天內，家人(哥哥姐姐)的學校有無班上同學因為傳染病請假或班級停課之情形？\n No: __v__ ; Yes: ____, if yes, please list: Enterovirus/Influenza/ Chickenpox/Other:\n D.住院期間主要照顧者，目前有無：發燒、腹瀉、咳嗽、流鼻水等疑似感染症狀？\n No: __v__ ; Yes: ____ , if yes, please list sypmtoms:',
+  item05: 'Smoking: denied by the patient\nAlcohol: denied by the patient\nBetal nut: denied by the patient\nDrug allergy: denied by the patient\nFood allergy: denied by the patient\n\nTOCC history:\n 旅遊史(Travel): denied by the patient in recent two weeks\n 接觸史(Contact): denied by the patient in recent two weeks\n 群聚史(Cluster): denied by the patient in recent two weeks\n \n A.入院前14天內，病人有無：發燒、腹瀉、咳嗽、流鼻水等疑似感染症狀？\n No: __v__ ; Yes: ____ , if yes, please list sypmtoms:\n B.入院前14天內，同住家人有無：發燒、腹瀉、咳嗽、流鼻水等疑似感染症狀？\n No: __v_ ; Yes: ____ , if yes, please list sypmtoms:\n C.入院前1天內，家人(哥哥姐姐)的學校有無班上同學因為傳染病請假或班級停課之情形？\n No: __v__ ; Yes: ____, if yes, please list: Enterovirus/Influenza/ Chickenpox/Other:\n D.住院期間主要照顧者，目前有無：發燒、腹瀉、咳嗽、流鼻水等疑似感染症狀？\n No: __v__ ; Yes: ____ , if yes, please list sypmtoms:',
   item06: '',
   item09: 'Occupation: \nMarital status: \nLiving with: ',
   item1001: "no body weight loss, no body weight gain, no fatigue, no weakness, no fever, no poor appetite, no chills",
@@ -11367,7 +11367,7 @@ function noteBedOfAlias(alias) {
 function notePageKind(loc) {
   const p = loc.pathname || ''; const s = loc.search || '';
   if (/^\/prg\/prg\.cfm$/i.test(p) && /[?&]action=add(&|$)/i.test(s)) return 'prg';
-  if (/^\/emr2\/adminote\/Admission\/?$/i.test(p) && /[?&]action=edit(&|$)/i.test(s)) return 'adm';
+  if (/^\/emr2\/adminote\/Admission\/?$/i.test(p) && /[?&]action=(?:edit|add)(&|$)/i.test(s)) return 'adm';
   return '';
 }
 function notePageBed(doc, type) {
@@ -11631,7 +11631,7 @@ function inkDockApply() {
     paperMount('dock'); paperMode(tabMode); paperLoad();
     // 一打開就先放今天的日期行（以前要等到寫下第一筆才出現）；手寫模式放在所有舊內容（文字＋舊手寫）的下面，沒寫東西就關掉時會自動拿掉
     if (tabMode === 't') paperDayMark('end');
-    else if (inkMaxY(inkOf(curAlias)) > 0) paperDayMark(Math.max($('#ned').offsetHeight, inkMaxY(inkOf(curAlias)) / 10000 * PAPER_W) + 70);
+    else if (inkMaxY(inkOf(curAlias)) > 0) { paperDayMark(Math.max($('#ned').offsetHeight, inkMaxY(inkOf(curAlias)) / 10000 * PAPER_W) + 70, 'open'); }
     else paperDayMark('end'); // 沒有舊手寫：日期行直接接在文字後面（全空的紙＝放最上面）
   }
   inkBar();
@@ -11776,6 +11776,7 @@ function inkDown(e) {
   ink.drawing = true; ink.changed = false;
   const pt = inkPt(e);
   if (ink.tool === 'eraser') { inkErase(pt); return; }
+  paperDayAnchor(pt[1] / 10000 * PAPER_W);
   paperDayMark(pt[1] / 10000 * PAPER_W); // 今天第一次寫字：在這裡放日期行
   ink.cur = { c: ink.color, w: INK_W[ink.wi], pts: [pt] };
   d.strokes.push(ink.cur);
@@ -11999,6 +12000,7 @@ window.addEventListener('mousedown', (e) => {
   if (ink.lastPT === 'touch' || performance.now() - (ink.lastDownT || 0) < 250) return; // 手指，或剛剛已經有 pointerdown：不補
   e.preventDefault();
   const d = inkOf(curAlias); const pt = inkPt(e); const s = { c: ink.color, w: INK_W[ink.wi], pts: [pt] };
+  paperDayAnchor(pt[1] / 10000 * PAPER_W);
   paperDayMark(pt[1] / 10000 * PAPER_W);
   d.strokes.push(s); inkDrawStroke(ink.ctx, s); inkGrow(d, pt[1]); d.ts = Date.now(); ink.wrote = true; inkSaveSoon();
 }, true);
@@ -12056,8 +12058,7 @@ function draftRender() {
   const { a, k } = draftOpen; const form = NOTE_FORMS[k]; const d = draftObj(); const tpl = !!draftOpen.tpl;
   $('#dtitle').textContent = tpl ? 'Admission 模板' : form.short + ' · ' + a;
   $('#dprefill').hidden = tpl; $('#dpaste').hidden = tpl || k !== 'adm'; $('#dtpl').hidden = tpl || k !== 'adm'; $('#dclear').textContent = tpl ? '還原預設' : '清空'; $('#tplbar').hidden = !tpl; if (tpl) { tplBar(); $('#dclear').hidden = !tplCur(); } else $('#dclear').hidden = false;
-  const ny = k === 'prg' ? noteYesterday(state.cards[a] && state.cards[a].card) : null;
-  $('#dnote').textContent = tpl ? '新的 Admission 草稿會用上面選的版本（再加上卡片資料預填）。自訂版本最多 ' + NOTE_TPL_MAX + ' 個；內建預設不能直接改，一改就會複製成新版本。只存在這台裝置，已建立的草稿不會被改。改完按「完成」。' : (k === 'prg' ? '預填的 S／A／P 與病情描述來自最近一篇病程' + (ny ? '（' + ny.d.slice(0, 10) + '）' : '（卡片裡沒有）') + '，O 是最新生命徵象與檢驗；請自己改成今天的內容。\n' : (k === 'adm' ? '一開始是你的模板＋卡片資料；右上「模板」可修改模板。\n' : '')) + '只能打字（手寫沒辦法轉成文字）。打好後回電腦，開 HIS 的' + (k === 'adm' ? '住院病歷編輯頁' : '病程記錄新增頁') + '，按畫面上的「帶入手機草稿」；床號要和 ' + a + ' 一致才會帶入。' + (cloud && cloud.p ? '' : '（還沒設定雲端同步，電腦拿不到草稿）');
+  $('#dnote').textContent = tpl ? '新的 Admission 草稿會用上面選的版本（再加上卡片資料預填）。自訂版本最多 ' + NOTE_TPL_MAX + ' 個；內建預設不能直接改，一改就會複製成新版本。只存在這台裝置，已建立的草稿不會被改。改完按「完成」。' : ''; $('#dnote').hidden = !tpl; // 一般草稿頁最上面不放說明文字；只有模板編輯頁留一行說明
   const body = $('#dbody'); body.textContent = '';
   for (const g of form.groups) {
     const det = document.createElement('details'); const sum = document.createElement('summary');
@@ -12472,7 +12473,7 @@ function noteClean(html) {
         const c2 = st.backgroundColor && COL.test(String(st.backgroundColor).trim()) && !/^rgba\([^)]*,\s*0\s*\)$/.test(String(st.backgroundColor).trim()) ? String(st.backgroundColor).trim() : '';
         if (c1) e.style.color = c1; if (c2) e.style.backgroundColor = c2;
       }
-      if (t === 'DIV' && n.classList && n.classList.contains('dl') && /^\d{4}-\d\d-\d\d$/.test(n.getAttribute('data-d') || '')) { e.className = 'dl'; e.setAttribute('data-d', n.getAttribute('data-d')); }
+      if (t === 'DIV' && n.classList && n.classList.contains('dl') && /^\d{4}-\d\d-\d\d$/.test(n.getAttribute('data-d') || '')) { e.className = 'dl'; e.setAttribute('data-d', n.getAttribute('data-d')); if (/^[01]$/.test(n.getAttribute('data-a') || '')) e.setAttribute('data-a', n.getAttribute('data-a')); }
       if (t !== 'BR') walk(n, e);
       to.appendChild(e);
     }
@@ -12536,11 +12537,12 @@ function paperLoad() { // 把這位病人的打字筆記放到紙上（日期行
   ed.innerHTML = n ? noteClean(n.html) : '';
   ink.wrote = false;
 }
-function paperDayMark(yPx) { // 今天的日期行：一天只出現一次，在「今天第一次寫字／打字」的地方。yPx＝筆落下的位置（紙上邏輯 px）；'end'＝打開打字筆記時放在最後面
+function paperDayMark(yPx, how) { // 今天的日期行：一天只出現一次，在「今天第一次寫字／打字」的地方。yPx＝筆落下的位置（紙上邏輯 px）；'end'＝打開打字筆記時放在最後面
   if (!noteAlias || noteAlias !== curAlias) return;
   const ed = $('#ned'); const today = ymd(new Date());
   if (ed.querySelector(`.dl[data-d="${today}"]`)) { if (yPx === 'end') paperEnsureLine(); return; }
   const dl = document.createElement('div'); dl.className = 'dl'; dl.setAttribute('data-d', today); dl.textContent = mdw(new Date());
+  dl.setAttribute('data-a', how === 'open' ? '0' : '1'); // 已定位（跟著打字順序或落筆位置）；'open'＝打開手寫時先放在舊內容下面，第一筆落在別處時會再搬過去
   if (yPx === 'end') { ed.appendChild(dl); ed.appendChild(blankLine()); // 打開打字：日期行放在最後面，下面一個空行給你打字（如果今天什麼都沒打，關閉時會自動拿掉）
   } else {
     const target = Array.from(ed.children).find((k) => k.offsetTop + k.offsetHeight / 2 >= yPx);
@@ -12551,6 +12553,14 @@ function paperDayMark(yPx) { // 今天的日期行：一天只出現一次，在
     }
   }
   paperFit(); noteSaveSoon();
+}
+function paperDayAnchor(yPx) { // 今天第一筆落下時：如果日期行是「打開時先放的」、而這一筆寫在離它很遠的地方（例如自己捲到別頁寫），就把日期行搬到這一筆的位置，不讓它留在別處
+  const ed = $('#ned'); const today = ymd(new Date()); const dl = ed.querySelector(`.dl[data-d="${today}"]`);
+  if (!dl || dl.getAttribute('data-a') !== '0') return; // 只處理「這次打開時先放的」；舊的、已定位的都不動
+  dl.setAttribute('data-a', '1');
+  const top = dl.offsetTop;
+  if (yPx >= top - 40 && yPx <= top + dl.offsetHeight + 900) return; // 就在日期行附近：不動
+  dl.remove(); paperDayMark(yPx);
 }
 function paperTrim() { // 拿掉結尾沒打字的空行；今天什麼都沒寫（沒打字、沒手寫）的話，連剛加的日期行也拿掉
   const ed = $('#ned'); const today = ymd(new Date());
@@ -13093,7 +13103,7 @@ $('#card').addEventListener('click', (e) => {
   if (sh) { const u = selUnitsOf(sh.closest('.sec')); const all = u.every((x) => sel.units.has(x)); u.forEach((x) => (all ? sel.units.delete(x) : sel.units.add(x))); } else if (sel.units.has(su)) sel.units.delete(su); else sel.units.add(su);
   selUpdate();
 }, true);
-const QS_DEFAULT = ['這個藥是甚麼', '撰寫住院病摘', '這是報告怎麼樣', '救命', '生成入院病摘｜請依「入院病歷（Admission Note）」的框架，用我提供的去識別化資料撰寫英文入院病摘。只輸出下面 7 個區段：每個標題獨立一行、用全形方括號，內容從下一行開始；不要前言結語，不要 markdown（# 標題、** 粗體、表格），也不要自己硬換行；日期一律 yyyy/mm/dd；資料沒提到的寫「未提供」，不要編造。【主訴】一句話：症狀加時間，或這次住院目的。【現在疾病】段落之間空一行：先一句 This is a ○○-year-old male/female with underlying ○○（摘要）；接著依時序寫發病經過、轉診、檢查與治療；最後寫 Upon admission, the patient denied ○○. Under stable condition, he/she was admitted for further management.（入院時沒有的症狀）。依科別調整，用不到的病史不要硬寫。【過去病史】分 [Active] 與 [Underlying] 兩組（標題各佔一行）。每個問題一行「#. 診斷」（含病理、分期等重點），其下依時間先後：用「* 」開頭寫檢查（* 檢查名稱 (yyyy/mm/dd): 結果，如影像、腫瘤指標、病理、內視鏡），用「- 」開頭寫處置與治療（- s/p 項目 (劑量, yyyy/mm/dd)，如手術、化療，每個 cycle 一行）。[Active]＝仍在處理或追蹤的主要問題；[Underlying]＝共病、已處理的併發症、慢性病。慢性病要註明用藥，例如 #. Hypertension, under amlodipine control。【家族病史】【社會及工作史】職業、居住、婚姻、菸酒檳榔。【臆斷】格式同過去病史（[Active]／[Underlying]），但 [Active] 第一個放這次住院要處理的問題（新發生或延續的疾病都要列），其餘維持過去病史的內容；慢性病一樣註明用藥。【計劃與目標】依序寫 [Diagnostic plan]、[Therapeutic plan]、[Educational plan]、[Measurable goal] 四個區塊（標題各佔一行），內容用短句、一行一句；不用寫 Holistic Health Care，我會自動加上。'];
+const QS_DEFAULT = ['這個藥是甚麼', '撰寫住院病摘', '這是報告怎麼樣', '救命', '生成入院病摘｜請依「入院病歷（Admission Note）」的框架，用我提供的去識別化資料撰寫英文入院病摘。只輸出下面 7 個區段：每個標題獨立一行、用全形方括號，內容從下一行開始；不要前言結語，不要 markdown（# 標題、** 粗體、表格），也不要自己硬換行；日期一律 yyyy/mm/dd；資料沒提到的寫「未提供」，不要編造。【主訴】一句話：症狀加時間，或這次住院目的。【現在疾病】段落之間空一行：先一句 This is a ○○-year-old male/female with underlying ○○（摘要）；接著依時序寫發病經過、轉診、檢查與治療；最後寫 Upon admission, the patient denied ○○. Under stable condition, he/she was admitted for further management.（入院時沒有的症狀）。依科別調整，用不到的病史不要硬寫。【過去病史】分 [Active] 與 [Underlying] 兩組（標題各佔一行，[Underlying] 前面空一行）。每個問題一行「#. 診斷」（含病理、分期等重點）；該診斷底下的每一條細項前面都縮排 3 個空格，依時間先後：「   * 」開頭寫檢查（   * 檢查名稱 (yyyy/mm/dd): 結果，如影像、腫瘤指標、病理、內視鏡），「   - 」開頭寫處置與治療（   - s/p 項目 (劑量, yyyy/mm/dd)，如手術、化療，每個 cycle 一行）。[Active]＝仍在處理或追蹤的主要問題；[Underlying]＝共病、已處理的併發症、慢性病，只列病歷內文（病史、病摘、病程、門診內文）明確寫出的診斷：不要依門診診斷碼推測（診斷碼不準），也不要把影像的附帶發現（例如卵巢功能性囊腫、Nabothian cyst）或 BMI（過重）當成問題。慢性病要註明用藥，例如 #. Hypertension, under amlodipine control。【家族病史】【社會及工作史】職業、居住、婚姻、菸酒檳榔。【臆斷】格式同過去病史（含縮排與空行），[Active] 第一個放這次住院要處理的問題（新發生或延續的疾病都要列）；凡是和過去病史相同的問題，連同底下的細項一字不改先照抄，這次新增的問題才自己寫；慢性病一樣註明用藥。【計劃與目標】依序寫 [Diagnostic plan]、[Therapeutic plan]、[Educational plan]、[Measurable goal] 四個區塊（標題各佔一行，區塊之間空一行），每個區塊用 1. 2. 3. 條列、每個區塊重新從 1. 開始、一行一條短句；不用寫 Holistic Health Care，我會自動加上。'];
 const qsSplit = (q) => { const i = q.indexOf('｜'); return i > 0 ? [q.slice(0, i).trim(), q.slice(i + 1).trim()] : [q, q]; }; // 「按鈕名稱｜完整問題」
 const quickList = () => (Array.isArray(state.quick) && state.quick.length ? state.quick : QS_DEFAULT);
 function quickRender() { // 常用問題按鈕：使用者可自訂（存在這台裝置）
