@@ -87,7 +87,7 @@ html[data-th=l]{color-scheme:light;--bg:#fff;--bg2:#f4f5f7;--tx:#191919;--tx2:#6
 html[data-th=d]{color-scheme:dark;--bg:#191919;--bg2:#242424;--tx:#efefef;--tx2:#9c9c9c;--ln:#333;--s1:#338ced;--btn:#1f66c0;--dng:#ff8a7d}
 #btnset{position:relative}#btnset .dot{position:absolute;right:3px;top:3px;width:8px;height:8px;border-radius:50%;background:transparent}
 #btnset.ok .dot{background:#4cb572}#btnset.pw .dot{background:#e0993a}
-#setpanel{max-height:72vh;overflow-y:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--ln);background:var(--bg2);border-radius:12px;padding:10px 12px;margin:0 0 10px}
+#setpanel{position:fixed;left:12px;right:12px;margin:0 auto;max-width:640px;top:calc(env(safe-area-inset-top) + 8px);z-index:22;max-height:86vh;overflow-y:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--ln);background:var(--bg2);border-radius:12px;padding:10px 12px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
 #setpanel .cp{display:flex;justify-content:space-between;align-items:center}#setpanel .x{border:0;background:none;font-size:16px;color:var(--tx2);padding:0 6px}
 #setpanel .tabs{display:flex;gap:6px;margin:8px 0}#setpanel .tabs button{flex:1;padding:6px 10px}#setpanel .tabs button.on{border-color:var(--s1);box-shadow:0 0 0 1px var(--s1) inset;font-weight:600}
 #cloudpanel{border:0;background:none;padding:0;margin:0;border-radius:0}
@@ -97,10 +97,49 @@ html[data-th=d]{color-scheme:dark;--bg:#191919;--bg2:#242424;--tx:#efefef;--tx2:
 .secl{display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px solid var(--ln);font-size:14px}.secl label{flex:1;display:flex;align-items:center;gap:8px;min-width:0}.secl input{width:20px;height:20px}.secl button{padding:2px 10px;font-size:16px;line-height:1.2}
 .secl.off span{color:var(--tx2);text-decoration:line-through}
 .selbtn{font-size:12px;padding:3px 10px;border-radius:999px;margin-left:8px}
+#picklist .pr{position:relative;overflow:hidden;border-radius:8px;background:var(--bg)}
+#picklist .pb{position:absolute;left:0;top:0;bottom:0;width:100%;display:flex;align-items:center;padding-left:14px;font-weight:600;font-size:14px;color:#fff;background:#9aa3ad;visibility:hidden}
+#picklist .pr.drag .pb{visibility:visible}#picklist .pr.arm .pb{background:#e0a800}
+#picklist .pi{background:var(--bg);touch-action:pan-y;-webkit-user-select:none;user-select:none;position:relative}
+#picklist .pi.on{background:var(--bg2)}
+#picklist .pi.fresh{background:#e6f4ea}
+@media (prefers-color-scheme:dark){#picklist .pi.fresh{background:#243a2c}}
+#picklist .st,#pickbtn .st{color:#e0a800;margin-left:4px;font-size:.95em}
+#card .hd{position:sticky;top:var(--toph,56px);z-index:4;background:var(--bg);padding:6px 0;margin-top:-6px;border-bottom:1px solid var(--ln)}
+#inkfab.fab{bottom:calc(86px + env(safe-area-inset-bottom))}
+#plusfab{font-size:30px;line-height:1}
+#plusfab.on{background:#555}
+#plusmenu{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:13;background:var(--bg);border:1px solid var(--ln);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.35);overflow:hidden;display:flex;flex-direction:column;min-width:170px}
+#plusmenu[hidden]{display:none}
+#plusmenu button{border:0;border-radius:0;background:transparent;color:var(--tx);padding:14px 16px;text-align:left;font-size:16px;border-bottom:1px solid var(--ln)}
+#plusmenu button:last-child{border-bottom:0}
+#plusmenu i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ffb020;margin-left:8px;visibility:hidden}#plusmenu i.has{visibility:visible}
+#draftov{position:fixed;inset:0;z-index:24;background:var(--bg);display:flex;flex-direction:column;max-width:900px;margin:0 auto}
+#draftov[hidden]{display:none}
+#draftov .dh{display:flex;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--ln);padding-top:calc(10px + env(safe-area-inset-top))}
+#dclose{background:var(--btn);color:#fff;border-color:var(--btn);font-weight:600;padding:6px 14px}
+#dtitle{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dstat{font-size:12px;color:var(--tx2);white-space:nowrap}#dstat.ok{color:#2e9d57}#dstat.re{color:#d98a00}
+#draftov .dh button{padding:6px 10px}
+.dnote{font-size:12px;color:var(--tx2);padding:6px 12px;border-bottom:1px solid var(--ln)}
+#tplbar{display:flex;gap:6px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--ln)}#tplbar[hidden]{display:none}#tplsel{flex:1;min-width:0;font-size:16px;padding:6px;border-radius:8px;border:1px solid var(--ln);background:var(--bg);color:var(--tx)}#tplbar button{padding:6px 10px}#tplcnt{font-size:12px;color:var(--tx2)}
+#dbody{flex:1;overflow-y:auto;padding:6px 12px calc(40px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+#dbody details{border:1px solid var(--ln);border-radius:10px;margin:8px 0;background:var(--bg)}
+#dbody summary{padding:10px 12px;font-weight:600;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}
+#dbody summary::-webkit-details-marker{display:none}
+#dbody summary i{font-style:normal;font-weight:400;font-size:12px;color:var(--tx2)}
+#dbody .fd{padding:2px 12px 10px}
+#dbody label{display:block;font-size:12px;color:var(--tx2);margin:8px 0 3px}
+#dbody textarea,#dbody input[type=text]{width:100%;box-sizing:border-box;font-size:16px;line-height:1.45;font-family:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--ln);border-radius:8px;padding:8px 10px}
+#dbody textarea{min-height:44px;resize:none;overflow:hidden}
+#dbody .ck{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:14px;color:var(--tx)}#dbody .ck input{width:20px;height:20px}
+#qedit{position:fixed;inset:0;z-index:41;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:14px}#qedit[hidden]{display:none}#qedit>div{background:var(--bg);border-radius:14px;padding:14px;width:100%;max-width:420px}#qedit textarea{width:100%;box-sizing:border-box;font-size:16px;font-family:inherit;color:var(--tx);background:var(--bg2);border:1px solid var(--ln);border-radius:8px;padding:8px}#qedit .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}#qedit .pri{background:var(--btn);color:#fff;border-color:var(--btn)}
+#selqs{gap:6px;flex-wrap:wrap}#selqs button{padding:5px 10px;font-size:13px;border-radius:14px}#selqs button.on{background:var(--btn);color:#fff;border-color:var(--btn)}
+#dbody .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #selbar{position:fixed;left:0;right:0;bottom:0;z-index:16;background:var(--bg);border-top:2px solid var(--s1);padding:8px 12px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(0,0,0,.25)}
 #selbar .sbr{display:flex;gap:8px;align-items:center;margin:2px 0}#selbar .sbr b{flex:1;font-size:14px}#selbar input{flex:1;min-width:0;font:inherit;padding:8px;border-radius:10px;border:1px solid var(--ln);background:var(--bg2);color:var(--tx)}
 #selbar .sbs{padding:3px 10px;font-size:13px}#selcopy{background:var(--btn);color:#fff;border-color:var(--btn);font-weight:600}
-body.selmode{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+body.selmode{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 #card.sel .sh{cursor:pointer;position:relative;padding-left:28px}
 #card.sel .sh::before{content:"＋";position:absolute;left:0;top:-2px;width:22px;height:22px;line-height:20px;text-align:center;border-radius:50%;border:1.5px solid var(--s1);color:var(--s1);font-size:15px;font-weight:700;letter-spacing:0}
 #card.sel .sh.on::before{content:"✓";background:var(--s1);color:#fff}
@@ -126,7 +165,7 @@ body.selmode{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 <div id="list"></div>
 <div id="card" hidden></div>
 <div id="scan" hidden><video id="video" playsinline muted autoplay></video><div class="bar"><div id="bar"></div></div><div class="ctl"><div id="prog"></div><button id="stop" style="margin-top:8px">取消</button></div></div>
-<button id="inkfab" class="fab" aria-label="筆記" title="筆記" hidden>✎</button>
+<button id="inkfab" class="fab" aria-label="筆記" title="筆記" hidden>✎</button><button id="plusfab" class="fab" aria-label="新增病歷草稿" title="新增病歷草稿" hidden>＋</button><div id="plusmenu" hidden><button data-nk="adm">Admission Note<i></i></button><button data-nk="prg">Progress Note<i></i></button></div><div id="qedit" hidden><div><b>常用問題</b><div class="sub" style="margin:4px 0 6px">一行一個問題（最多 12 個）。點選取模式下方的按鈕，會把這句填進問題欄。</div><textarea id="qtxt" rows="8"></textarea><div class="acts"><button id="qreset">還原預設</button><button id="qcancel">取消</button><button id="qsave" class="pri">儲存</button></div></div></div><div id="draftov" hidden><div class="dh"><button id="dclose">完成</button><b id="dtitle"></b><span id="dstat"></span><button id="dtpl" hidden>模板</button><button id="dprefill" title="用卡片資料補上空白欄位">預填</button><button id="dclear" aria-label="清空草稿" title="清空草稿">清空</button></div><div id="tplbar" hidden><select id="tplsel"></select><button id="tpladd">新增</button><button id="tplren">改名</button><button id="tpldel">刪除</button><span id="tplcnt"></span></div><div class="dnote" id="dnote"></div><div id="dbody"></div></div>
 <div id="inkdock" hidden>
 <div class="dh" id="inkhead"><span class="grab"></span><b id="inktitle">筆記</b><span class="sp"></span><button id="inkmode" data-ink="mode" title="切換：打字／手寫" aria-label="切換打字或手寫">⌨ 打字</button><button data-ink="close" title="收起" aria-label="收起">✕</button></div>
 <div class="inkbar" id="inkbar" style="margin:2px 8px"><button class="ib" data-ink="t:pen" title="筆" aria-label="筆"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19z"/><path d="M14 7l3 3"/></svg></button><button class="ib" data-ink="t:eraser" title="橡皮擦" aria-label="橡皮擦"><svg viewBox="0 0 24 24"><path d="M20 20H9l-5-5a2 2 0 0 1 0-3l8-8a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3L13 19"/><path d="M8 11l6 6"/></svg></button><span class="sep"></span><button data-ink="c:0" class="dotb c0" aria-label="黑">●</button><button data-ink="c:1" class="dotb c1" aria-label="紅">●</button><button data-ink="c:2" class="dotb c2" aria-label="藍">●</button><span class="sep"></span><button class="wb" data-ink="w:0" aria-label="細"><i class="wd" style="width:5px;height:5px"></i></button><button class="wb" data-ink="w:1" aria-label="中"><i class="wd" style="width:10px;height:10px"></i></button><button class="wb" data-ink="w:2" aria-label="粗"><i class="wd" style="width:16px;height:16px"></i></button><span class="sep"></span><button class="ib" data-ink="undo" title="復原" aria-label="復原"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button class="ib" data-ink="bottom" title="最新" aria-label="最新"><svg viewBox="0 0 24 24"><path d="M12 4v13"/><path d="M6 12l6 6 6-6"/><path d="M5 21h14"/></svg></button><button class="ib" data-ink="days" title="刪除" aria-label="刪除"><svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg></button></div>
@@ -136,7 +175,7 @@ body.selmode{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 </div>
 <div id="notes" hidden><div class="nh"><button id="nclose" aria-label="完成">完成</button><b id="ntitle">筆記</b><span class="hint" id="nhint"></span><button id="nclear" aria-label="清除全部筆記" title="清除全部筆記"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button></div><div id="nbar" role="toolbar" aria-label="文字格式"><button data-n="undo" aria-label="復原"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button data-n="redo" aria-label="重做"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button><span class="sep"></span><button data-n="bold" aria-label="粗體"><b>B</b></button><button data-n="italic" aria-label="斜體"><i style="font-family:serif">I</i></button><button data-n="underline" aria-label="底線"><u>U</u></button><button data-n="strikeThrough" aria-label="刪除線"><s>S</s></button><span class="sep"></span><button data-n="col:0" aria-label="黑字" style="color:#161616">●</button><button data-n="col:1" aria-label="紅字" style="color:#d6342c">●</button><button data-n="col:2" aria-label="藍字" style="color:#1d5fd0">●</button><button data-n="hi" aria-label="螢光筆"><span style="background:#fff2a8;color:#222;padding:0 5px;border-radius:3px;font-weight:700">A</span></button><span class="sep"></span><button data-n="h" aria-label="大標題"><b>H</b></button><button data-n="ul" aria-label="項目符號"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></button><button data-n="ol" aria-label="編號清單"><svg viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 5l1.5-1v4M3.5 14h3l-3 3.5h3"/></svg></button><span class="sep"></span><button data-n="now" aria-label="插入日期時間"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg></button><button data-n="plain" aria-label="清除格式"><svg viewBox="0 0 24 24"><path d="M5 5h14M12 5v14M8 19h8"/><path d="M4 4l16 16"/></svg></button></div><div id="nwrap"></div><div id="nfoot"></div></div>
 <div id="pdfdlg" hidden><div class="pdfbox"><div class="cp"><b>匯出 PDF</b><button id="pdfx" class="x" aria-label="關閉">✕</button></div><div class="sub" id="pdfinfo" style="margin:6px 0"></div><label id="pdflab"><input type="checkbox" id="pdfnote" checked> 含筆記（打字／手寫）</label><div class="acts"><button id="pdfgo">產生 PDF</button></div><div class="sub" id="pdfstat"></div><div class="acts" id="pdfout" hidden><button id="pdfshare">分享／存到檔案</button><button id="pdfdl">下載</button><button id="pdfopen">開啟</button></div><div class="sub">PDF 內含病人資料，請只存到安全的地方。檔案在這支裝置上產生，不會上傳。</div></div></div>
-<div id="selbar" hidden><div class="sbr"><b id="selcnt">已選 0 項</b><button id="selall" class="sbs">清除</button></div><div class="sbr"><input id="selq" placeholder="想問什麼？（選填）" enterkeyhint="done" autocomplete="off"><button id="selcopy">複製</button><button id="selx">取消</button></div></div>
+<div id="selbar" hidden><div class="sbr" id="selqs"></div><div class="sbr"><b id="selcnt">已選 0 項</b><button id="selall" class="sbs">清除</button></div><div class="sbr"><input id="selq" placeholder="想問什麼？（選填）" enterkeyhint="done" autocomplete="off"><button id="selcopy">複製</button><button id="selx">取消</button></div></div>
 <div id="toast"></div>
 <script>(function webpackUniversalModuleDefinition(root, factory) {
 	if(typeof exports === 'object' && typeof module === 'object')
@@ -10744,7 +10783,7 @@ function reportHTML(t) {
 }
 
 /* ===== 版面：區塊順序、顯示與否、主題色（手機／平板的「設定 → 面板」）；layout 沒給＝預設 ===== */
-const CARD_SECS = [['hw', '身高體重'], ['hn', '住院註記提示'], ['al', '過敏'], ['dx', '住院診斷'], ['ad_cc', '主訴（入院）'], ['ad_pi', '現在疾病（入院）'], ['ad_ph', '過去病史（入院）'], ['ad_im', '臆斷（入院）'], ['vit', '生命徵象'], ['lab', '檢驗'], ['med', '目前使用中藥品'], ['io', 'I/O、引流（NIS）'], ['ord', '檢查檢驗醫囑'], ['rd', '一般報告內文'], ['sg', '手術史'], ['dc', '出院病摘'], ['op', '門診紀錄'], ['nt', '病程紀錄'], ['er', '急診紀錄'], ['ex', '補充頁'], ['trt', '治療處置'], ['nur', '護理紀錄']];
+const CARD_SECS = [['hw', '身高體重'], ['hn', '住院註記提示'], ['al', '過敏'], ['dx', '住院診斷'], ['ad_cc', '主訴（入院）'], ['ad_pi', '現在疾病（入院）'], ['ad_ph', '過去病史（入院）'], ['ad_im', '臆斷（入院）'], ['vit', '生命徵象'], ['lab', '檢驗'], ['med', '目前使用中藥品'], ['io', 'I/O、引流（NIS）'], ['ord', '檢查檢驗醫囑'], ['rd', '一般報告內文'], ['sg', '手術史'], ['dc', '出院病摘'], ['op', '門診紀錄'], ['nt', '病程紀錄'], ['er', '急診紀錄'], ['ex', '補充頁'], ['trt', '治療處置'], ['nur', '護理紀錄'], ['na', '護理入院評估']];
 function normLayout(l) {
   l = l || {};
   const ids = CARD_SECS.map((x) => x[0]);
@@ -10917,7 +10956,10 @@ S('nur');
   P('<h2>護理紀錄（過去 24 小時）</h2>');
   if (!card.nur) P('<div class="empty">尚未擷取</div>');
   else if (!card.nur.length) P('<div class="empty">過去 24 小時沒有護理紀錄</div>');
-  else P('<div class="tl">' + card.nur.map((e) => `<div class="ev"><b>${cEsc(e[0] != null ? fmtMin(card.ts + e[0]) : '')}</b>${cEsc(e[1])}</div>`).join('') + '</div>');
+  else P('<details class="nurd"><summary>點開看（' + card.nur.length + ' 則）</summary><div class="tl">' + card.nur.map((e) => `<div class="ev"><b>${cEsc(e[0] != null ? fmtMin(card.ts + e[0]) : '')}</b>${cEsc(e[1])}</div>`).join('') + '</div></details>');
+
+S('na');
+  if (card.na) P('<h2>護理入院評估（NIS）</h2><details><summary>點開看（' + card.na.length + ' 字）</summary><div class="pre">' + cEsc(card.na) + '</div></details>');
 
   for (const id of lay.order) if (!lay.hide.includes(id) && parts[id]) h.push(`<div class="sec" data-sec="${id}">${parts[id].join('')}</div>`);
   h.push('</div>');
@@ -11030,7 +11072,7 @@ async function memoAssemble(chunks) {
       let len = 0; for (let i = 0; i < g.n; i++) len += g.parts.get(i).length;
       const all = new Uint8Array(len); let o = 0; for (let i = 0; i < g.n; i++) { all.set(g.parts.get(i), o); o += g.parts.get(i).length; }
       const m = await unpackCard(bytesToB64url(all));
-      if (m && m.a === a) out[a] = { note: m.note || null, ink: m.ink || null, n: g.n, t: g.t };
+      if (m && m.a === a) out[a] = { note: m.note || null, ink: m.ink || null, dr: m.dr || null, n: g.n, t: g.t };
     } catch (e) { /* 壞掉的就略過 */ }
   }
   return out;
@@ -11151,8 +11193,251 @@ function passIssue(v) {
 }
 
 
+'use strict';
+/* 病歷草稿（Progress Note／Admission Note）：手機端打字、電腦端「帶入」HIS 欄位。
+   手機端與電腦端共用這份欄位定義；欄位 name 全部抄自 HIS 真實頁面（只讀架構）。
+   草稿資料：drafts[床號] = { prg:{ f:{欄位名:文字}, ts, filled }, adm:{…} }
+   f 的 key 就是 HIS 欄位 name；勾選框（Solved1…5）存 '1'。 */
+
+const NOTE_PRG_N = 5;
+const NOTE_ROS_NAMES = ['GENERAL', 'HEAD', 'EYES', 'EARS', 'NOSE', 'MOUTH', 'NECK', 'SKIN', 'RESPIRATORY', 'CARDIOVASCULAR', 'GASTROINTESTINAL', 'GENITOURINARY', 'ENDOCRINE', 'MUSCULOSKELETAL', 'HEMATOLOGY', 'NEUROLOGY', 'PSYCHOSOCIAL']; // item1001…1017（使用者提供的順序）
+const NOTE_PE_NAMES = ['GENERAL', 'HEAD', 'EYES', 'EARS', 'NOSE', 'THROAT & MOUTH', 'NECK', 'SKIN', 'CHEST & LUNGS', 'HEART', 'ABDOMEN', 'BACK & SPINE', 'EXTREMITIES', 'NEUROLOGIC', 'DRE', 'PV+PR', 'SPECIAL']; // item1101…1117
+const NOTE_ROS_LABELS = {}; NOTE_ROS_NAMES.forEach((x, i) => { NOTE_ROS_LABELS[1001 + i] = x; });
+const NOTE_PE_LABELS = {}; NOTE_PE_NAMES.forEach((x, i) => { NOTE_PE_LABELS[1101 + i] = x; });
+function noteRange(a, b) { const o = []; for (let i = a; i <= b; i++) o.push(i); return o; }
+
+const NOTE_FORMS = {
+  prg: {
+    name: 'Progress Note', short: 'Progress', hint: 'POMR：每個 Problem 一組 Pr／S／O／A／P',
+    groups: [{ t: '病情描述', open: true, f: [{ k: 'desc', l: 'Description（病情描述）', ty: 'area' }] }].concat(noteRange(1, NOTE_PRG_N).map((i) => ({
+      t: 'Problem ' + i, open: false,
+      f: [
+        { k: 'q' + i, l: 'Pr（問題）', ty: 'line' },
+        { k: 'Solved' + i, l: 'Solved', ty: 'chk' },
+        { k: 's' + i, l: 'S', ty: 'area' },
+        { k: 'o' + i, l: 'O', ty: 'area' },
+        { k: 'a' + i, l: 'A', ty: 'area' },
+        { k: 'p' + i, l: 'P', ty: 'area' },
+      ],
+    }))),
+  },
+  adm: {
+    name: 'Admission Note', short: 'Admission', hint: '照 HIS 住院病歷欄位分段',
+    groups: [
+      { t: '主訴／現在疾病', open: true, f: [{ k: 'item02', l: '主訴', ty: 'area' }, { k: 'item03', l: '現在疾病', ty: 'area' }] },
+      { t: '病史', f: [
+        { k: 'item04', l: '過去病史', ty: 'area' }, { k: 'item16', l: '入院前用藥明細', ty: 'area' }, { k: 'item05', l: '個人習慣及過敏史', ty: 'area' },
+        { k: 'item15', l: '母嬰周產期病史', ty: 'area' }, { k: 'item06', l: '家族病史', ty: 'area' }, { k: 'item07', l: '婦產病史', ty: 'area' },
+        { k: 'item08', l: '精神病史', ty: 'area' }, { k: 'item09', l: '社會及工作史', ty: 'area' },
+      ] },
+      { t: 'Review of systems', f: noteRange(1001, 1017).map((n) => ({ k: 'item' + n, l: NOTE_ROS_LABELS[n], ty: 'area' })) },
+      { t: '生命徵象／身體測量', f: [
+        { k: 'adibt', l: '體溫 ℃', ty: 'num' }, { k: 'adipr', l: '脈搏 /min', ty: 'num' }, { k: 'adirr', l: '呼吸 /min', ty: 'num' },
+        { k: 'adibph', l: '血壓 收縮', ty: 'num' }, { k: 'adibpl', l: '血壓 舒張', ty: 'num' },
+        { k: 'aditall', l: '身高 cm', ty: 'num' }, { k: 'adiweigh', l: '體重 kg', ty: 'num' }, { k: 'adibmi', l: 'BMI', ty: 'num' }, { k: 'adiwaist', l: '腰圍 cm', ty: 'num' },
+        { k: 'adiblood', l: '血型 / RH', ty: 'num' },
+      ] },
+      { t: 'Physical examination', f: noteRange(1101, 1117).map((n) => ({ k: 'item' + n, l: NOTE_PE_LABELS[n], ty: 'area' })) },
+      { t: '影像及實驗室診斷', f: [{ k: 'item14', l: '影像及實驗室診斷', ty: 'area' }] },
+      { t: '臆斷／計劃', f: [{ k: 'item12', l: '臆斷', ty: 'area' }, { k: 'item13', l: '計劃與目標', ty: 'area' }, { k: 'adiplan.othrmemo', l: '其他補充事項', ty: 'area' }] },
+    ],
+  },
+};
+const NOTE_TYPES = ['adm', 'prg'];
+function noteFieldList(type) { const o = []; for (const g of NOTE_FORMS[type].groups) for (const f of g.f) o.push(f); return o; }
+const noteFieldSet = (type) => new Set(noteFieldList(type).map((f) => f.k));
+
+/* 草稿的乾淨版：只留認得的欄位、轉成字串；全空就回 null */
+function noteDraftClean(type, d) {
+  if (!NOTE_FORMS[type] || !d || typeof d !== 'object' || !d.f || typeof d.f !== 'object') return null;
+  const ok = noteFieldSet(type); const f = {};
+  for (const [k, v] of Object.entries(d.f)) if (ok.has(k) && v != null && String(v).trim() !== '') f[k] = String(v).slice(0, 8000);
+  return { f, ts: +d.ts || 0, filled: +d.filled || 0, pre: d.pre ? 1 : 0 };
+}
+const noteDraftEmpty = (d) => !d || !d.f || !Object.keys(d.f).length;
+const noteStamp = (d) => (d ? Math.max(+d.ts || 0, +d.filled || 0) : 0); // 這份草稿「最後動過」的時間（改內容或標記已帶入都算）
+const noteDraftTs = (dr) => { let t = 0; if (dr) for (const k of NOTE_TYPES) t = Math.max(t, noteStamp(dr[k])); return t; };
+const noteDraftsHas = (dr) => !!dr && NOTE_TYPES.some((k) => dr[k] && !noteDraftEmpty(dr[k]));
+
+
+/* Admission 預設模板（第一版，使用者可在手機「模板」裡自己改；改過的存在那台裝置）。只放要填的提示，不預先寫「正常」的發現 */
+const NOTE_TPL_DEFAULT = {
+  item02: 'Chief complaint: ',
+  item03: 'This is a ___ y/o (male/female) with a history of ___.\nHe/She suffered from ___ since ___ (onset / duration / character / aggravating & relieving factors / associated symptoms).\nThen he/she visited our ___ for help and was admitted for further evaluation and management.',
+  item04: 'Hypertension: \nDiabetes mellitus: \nHeart disease: \nCerebrovascular disease: \nAsthma / COPD: \nLiver disease: \nKidney disease: \nMalignancy: \nOperation history: \nTransfusion history: ',
+  item16: '',
+  item05: 'Smoking: denied by the patient\nAlcohol: denied by the patient\nBetal nut: denied by the patient\nDrug allergy: denied by the patient\nFood allergy: denied by the patient\n\nTOCC history:\n 旅遊史(Travel): denied by the patient in recent two weeks\n 接觸史(Contact): denied by the patient in recent two weeks\n 群聚史(Cluster): denied by the patient in recent two weeks\n \n A.入院前14天內，產婦有無：發燒、腹瀉、咳嗽、流鼻水等疑似感染症狀？\n No: __v__ ; Yes: ____ , if yes, please list sypmtoms:\n B.入院前14天內，同住家人有無：發燒、腹瀉、咳嗽、流鼻水等疑似感染症狀？\n No: __v_ ; Yes: ____ , if yes, please list sypmtoms:\n C.入院前1天內，家人(哥哥姐姐)的學校有無班上同學因為傳染病請假或班級停課之情形？\n No: __v__ ; Yes: ____, if yes, please list: Enterovirus/Influenza/ Chickenpox/Other:\n D.住院期間主要照顧者，目前有無：發燒、腹瀉、咳嗽、流鼻水等疑似感染症狀？\n No: __v__ ; Yes: ____ , if yes, please list sypmtoms:',
+  item06: 'Hypertension: \nDiabetes mellitus: \nMalignancy: \nOthers: ',
+  item09: 'Occupation: \nMarital status: \nLiving with: ',
+  item1001: "no body weight loss, no body weight gain, no fatigue, no weakness, no fever, no poor appetite, no chills",
+  item1002: "no trauma, no headache, no dizziness",
+  item1003: "no glasses, no blurring",
+  item1004: "no tinnitus, no otalgia, no otorrhea, no vertigo, no history of ear infections, no hearing impairment",
+  item1005: "no epistaxis, no nasal obstruction, no sinus problems, no sense of smell loss, no rhinorrhea",
+  item1006: "no bleeding gums, no voice change, no swallowing disturbance, no pain over the oral cavity and tongue, no ulcerations over buccal mucosa",
+  item1007: "no pain over the neck, no neck stiffness",
+  item1008: "no rashes, no pruritus, no bruising, no dryness, no itching, no hair loss, no skin cancer, no cyanosis, no atrophy, no bullae formation",
+  item1009: "no chest pain, no sneezing, no dyspnea, no night sweats, no cough, no hemoptysis, no expectoration",
+  item1010: "no intermittent claudication, no varicose vein, no history of MI (myocardial infarction), no orthopnea, no exertional dyspnea, no palpitation, no chest tightness, no coldness of limbs, no syncope, no fainting, no chest pain, no peripheral edema, no paroxysmal nocturnal dyspnea",
+  item1011: "no dysphagia, no heart burn, no nausea, no acid regurgitation, no vomiting, no hematemesis, no indigestion, no diarrhea, no constipation, no melena, no clay-color stool, no hiccup, no difficult swallowing, no epigastric discomfort, no hemorrhoids, no intolerance for greasy food, no change of bowel habit, no abdominal pain, no tenesmus",
+  item1012: "no venereal disease, no frequency, no dribbling, no urgency, no hesitancy, no dysuria, no hematuria, no polyuria, no nocturia, no incontinence, no discharge, no sterility, no persistent vaginal bleeding",
+  item1013: "no polyuria, no polydipsia, no loss of body weight, no weight gain, no polyphagia, no hormone therapy, no loss of libido, no tremor, no heat intolerance, no abnormal growth, no growth retardation, no proptosis",
+  item1014: "no trauma, no arthralgia, no twitching, no myalgia, no tenderness, no back pain, no morning joint stiffness, no numbness, no joint swelling, no muscle soreness",
+  item1015: "no bleeding tendency, no gum bleeding, no anemia, no easy bruising",
+  item1016: "no seizure, no syncope, no weakness, no mood swing, normal, no memory loss, no sleep disturbance, no paresthesia, no slurring speech, no emotional disturbance, no drug and alcohol problems",
+  item1017: "no sleep disturbance, no mood swing, no abnormal speech, no abnormal behavior, no thought disturbance, no perception disturbance, no disorientation to time, place and person, no intellectual function disturbance, calculation is normal, no suicide problem, no drug or alcohol problem",
+  item1101: "conscious, no bed-ridden",
+  item1102: "no bony tenderness, no scar, no traumatic wound, no bleeding spots, no abnormal mass",
+  item1103: "no ptosis, no swelling of eyelids, no icteric sclera, no pale conjunctiva",
+  item1104: "no discharge, no wound",
+  item1105: "normal",
+  item1106: "no rhinorrhea, no carbuncle or mass, no ulceration, no hearing impairment, no cyanosis, tonsil: not injected",
+  item1107: "no jugular vein engorgement, no Virchow's node, no tracheal deviation, no generalized lymph nodes enlargement",
+  item1108: "no rashes, no petechiae, no ecchymosis, no icteric appearance",
+  item1109: "inspection: symmetrical expansion, no deformity, no surgical scar, no using of accessory muscle, no spider angiomata, normal respiratory rhythm, no barrel chest, no gynecomastia, auscultation: no crackles (fine rales), no coarse rales, no breathing sound decrease, no stridor, no wheezing, no rhonchi, no basal rales, no vocal fremitus, palpation: no tenderness, no mass palpable, no crepitus, no tactile fremitus, percussion: normal resonance",
+  item1110: "inspection: visible apical impulse noted over 5th ICS at left lateral third of clavicular line, palpation: no thrill, no heave, palpable apical impulse at 5th ICS at left midclavicular line, percussion: normal heart size, dullness between 2nd to 5th ICS, auscultation: regular heart beats, no ectopic beat, no click, no murmur, no accentuation of first heart sound, no gallop rhythm, no opening snap",
+  item1111: "inspection: flat, no distension, no striae, no globular, no superficial vein engorgement, no scaphoid shape, no ecchymosis, no hernia, no operation scar, auscultation: normoactive bowel sound, no succussion splash, no borborygmus, no increased bowel movement, no ileus, percussion: no shifting dullness, no central tympanic, no knocking pain, palpation: soft, no tenderness, no muscle guarding, no rebounding pain, no palpable mass",
+  item1112: "no knocking pain over both CV angles, no kyphosis, no scoliosis",
+  item1113: "upper: no clubbing fingers, no fine tremors, no joint deformity, no palmar erythema, no abnormal radial pulse, lower: no shin spots, no pitting edema, no erythema, no temperature difference, no varicose vein",
+  item1114: "GCS: E4V5M6, cranial nerves: I: smell: not performed, II: vision: good, fundus: not check, visual field: intact, III, IV, VI: pupils: 3 / 3 mm, light reflex: + / +, EOM: intact, nystagmus(-), diplopia(-), ptosis(-), accommodation: intact, V: motor: intact, corneal reflex: intact, VII: motor: intact, VIII: hearing impairment(-), vestibular: normal, IX, X: uvula position: middle position, swallowing: normal, XI: sternomastoid: intact, upper trapezius: intact, XII: tongue deviation: intact, atrophy(-), fasciculation(-), muscle power: RUE(5) LUE(5) RLE(5) LLE(5), rigidity(-), spasticity(-), hypotonia(-), paratonia(-), fasciculation(-), tremors(-), sensory: intact pain / temperature / light touch / proprioception, DTR: RUE(++) LUE(++) RLE(++) LLE(++), Babinski sign: -/-, coordination: abnormal gait(-), FNF intact",
+  item1115: "not performed",
+  item1116: "not performed",
+  item1117: "not performed",
+  item12: '1. \n2. ',
+  item13: 'Diagnostic plan: \nTherapeutic plan: \nEducation: ',
+};
+const NOTE_TPL_MAX = 5; // 使用者自訂的模板版本上限（內建預設另外算）
+function noteTplGet(tpl) { // tpl＝{ list:[{id,name,f}], cur:id|null }；選了自己的版本就用它，否則用內建預設
+  const t = tpl && Array.isArray(tpl.list) && tpl.cur ? tpl.list.find((x) => x && x.id === tpl.cur) : null;
+  return t && t.f ? t.f : NOTE_TPL_DEFAULT;
+}
+
+/* ---- 床號：手機卡片的床號（A081-21）與 HIS 頁面（ward＝A081、床號＝" 21"）要一致 ---- */
+function noteBedKey(ward, bed) {
+  const w = String(ward == null ? '' : ward).trim().toUpperCase();
+  const b = String(bed == null ? '' : bed).trim();
+  if (!w || !b) return '';
+  const n = /^\d+$/.test(b) ? String(parseInt(b, 10)) : b.toUpperCase();
+  return w + '-' + n;
+}
+function noteBedOfAlias(alias) {
+  const m = /^\s*(.+?)\s*-\s*([^-\s]+)\s*$/.exec(String(alias || ''));
+  return m ? noteBedKey(m[1], m[2]) : '';
+}
+
+/* ---- 頁面辨識與取床號（電腦端；全部只讀） ---- */
+function notePageKind(loc) {
+  const p = loc.pathname || ''; const s = loc.search || '';
+  if (/^\/prg\/prg\.cfm$/i.test(p) && /[?&]action=add(&|$)/i.test(s)) return 'prg';
+  if (/^\/emr2\/adminote\/Admission\/?$/i.test(p) && /[?&]action=edit(&|$)/i.test(s)) return 'adm';
+  return '';
+}
+function notePageBed(doc, type) {
+  const v = (n) => { const e = doc.querySelector('[name="' + n + '"]'); if (!e) return ''; if (e.tagName === 'SELECT') return e.value || ''; return e.value || ''; };
+  return type === 'prg' ? noteBedKey(v('ward'), v('bedno')) : noteBedKey(v('adiward'), v('adibed'));
+}
+
+/* ---- 帶入：只對「文字框／文字區／勾選框」設值並送出 input/change 事件；絕不點任何按鈕 ---- */
+function noteSetValue(el, val) {
+  const w = el.ownerDocument.defaultView;
+  const proto = el.tagName === 'TEXTAREA' ? w.HTMLTextAreaElement.prototype : w.HTMLInputElement.prototype;
+  const desc = Object.getOwnPropertyDescriptor(proto, 'value');
+  if (desc && desc.set) desc.set.call(el, val); else el.value = val;
+  el.dispatchEvent(new w.Event('input', { bubbles: true }));
+  el.dispatchEvent(new w.Event('change', { bubbles: true }));
+}
+function noteFill(doc, type, draft, opts) {
+  const o = Object.assign({ overwrite: false }, opts);
+  const res = { filled: [], kept: [], missing: [], skipped: [] };
+  const defs = new Map(noteFieldList(type).map((f) => [f.k, f]));
+  for (const [k, val] of Object.entries((draft && draft.f) || {})) {
+    const def = defs.get(k);
+    if (!def || val == null || String(val).trim() === '') continue;
+    const el = doc.querySelector('[name="' + k.replace(/"/g, '') + '"]');
+    if (!el) { res.missing.push(k); continue; }
+    if (el.disabled || el.readOnly) { res.skipped.push(k); continue; }
+    if (def.ty === 'chk') {
+      if (el.tagName !== 'INPUT' || el.type !== 'checkbox') { res.skipped.push(k); continue; }
+      if (!el.checked) { el.checked = true; el.dispatchEvent(new (doc.defaultView.Event)('change', { bubbles: true })); }
+      res.filled.push(k); continue;
+    }
+    if (!(el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && /^(text|number|tel|)$/i.test(el.type)))) { res.skipped.push(k); continue; }
+    const cur = String(el.value || '');
+    if (cur.trim() !== '' && cur.trim() !== String(val).trim() && !o.overwrite) { res.kept.push(k); continue; }
+    noteSetValue(el, String(val));
+    res.filled.push(k);
+  }
+  return res;
+}
+
+/* ---- 預填：用卡片已有的資料先放進草稿（只在草稿第一次建立時；使用者要自己核對） ---- */
+function noteLastVitals(card) {
+  const rows = (card && card.tpr) || []; const last = rows.length ? rows[rows.length - 1] : null;
+  const sp = card && card.spo2 && card.spo2.length ? card.spo2[card.spo2.length - 1] : null;
+  return { T: last ? last[1] : null, SBP: last ? last[2] : null, DBP: last ? last[3] : null, HR: last ? last[4] : null, RR: last ? last[5] : null, SpO2: sp ? sp[1] : null };
+}
+function noteVitalsText(card) {
+  const v = noteLastVitals(card); const p = [];
+  if (v.T != null) p.push('BT ' + v.T); if (v.HR != null) p.push('HR ' + v.HR); if (v.RR != null) p.push('RR ' + v.RR);
+  if (v.SBP != null && v.DBP != null) p.push('BP ' + v.SBP + '/' + v.DBP); if (v.SpO2 != null) p.push('SpO2 ' + v.SpO2 + '%');
+  return p.join(', ');
+}
+function noteLabsText(card, perTable) {
+  const out = [];
+  for (const t of (card && card.labs) || []) {
+    const bits = [];
+    for (const r of t.r || []) { const vals = r[1] || []; const v = vals.length ? vals[vals.length - 1] : ''; if (v !== '' && v != null) bits.push(r[0] + ' ' + v); }
+    if (bits.length) out.push(String(t.n).replace(/^\(累積\)/, '') + ': ' + bits.slice(0, perTable || 12).join(', '));
+  }
+  return out.join('\n');
+}
+/* 最近一篇病程（卡片 nt）：S／A／P 與病情描述帶入今天的 Progress（O 不抄舊的，用最新生命徵象與檢驗） */
+function noteYesterday(card) {
+  const nt = card && card.nt; if (!nt || !Array.isArray(nt.s)) return null;
+  const m = {}; for (const x of nt.s) if (x && x[0]) m[x[0]] = x[1];
+  const r = { d: String(nt.d || ''), desc: m['病情描述'] || '', s: m['主觀資料'] || '', a: m['診斷'] || '', p: m['治療計畫'] || '' };
+  return r.desc || r.s || r.a || r.p ? r : null;
+}
+/* 新草稿的起始內容：Admission＝模板＋卡片資料；Progress＝最近一篇病程＋卡片資料 */
+function noteStartF(type, card, tpl) {
+  const pre = notePrefill(type, card); const f = {};
+  if (type === 'adm') {
+    for (const [k, v] of Object.entries(tpl || {})) if (v && String(v).trim()) f[k] = v;
+    for (const [k, v] of Object.entries(pre)) f[k] = f[k] && !/^adi/.test(k) ? f[k] + '\n' + v : v; // 文字區：模板在前、卡片資料接後面；小格（體溫、血壓…）以卡片為準
+  } else Object.assign(f, pre);
+  return f;
+}
+function notePrefill(type, card) {
+  const f = {}; if (!card) return f;
+  const vit = noteVitalsText(card); const labs = noteLabsText(card);
+  if (type === 'prg') {
+    const o = [vit && 'Vital signs: ' + vit, labs && 'Lab:\n' + labs].filter(Boolean).join('\n');
+    if (o) f.o1 = o;
+    const y = noteYesterday(card);
+    if (y) { if (y.desc) f.desc = y.desc; if (y.s) f.s1 = y.s; if (y.a) f.a1 = y.a; if (y.p) f.p1 = y.p; }
+  } else if (type === 'adm') {
+    const v = noteLastVitals(card);
+    if (v.T != null) f.adibt = String(v.T); if (v.HR != null) f.adipr = String(v.HR); if (v.RR != null) f.adirr = String(v.RR);
+    if (v.SBP != null) f.adibph = String(v.SBP); if (v.DBP != null) f.adibpl = String(v.DBP);
+    if (card.hw) { if (card.hw[0] != null) f.aditall = String(card.hw[0]); if (card.hw[1] != null) f.adiweigh = String(card.hw[1]); if (card.hw[2] != null) f.adibmi = String(card.hw[2]); }
+    if (card.al && card.al.length) f.item05 = 'Allergy: ' + card.al.join('; ');
+    if (labs) f.item14 = labs;
+    if (card.dx && card.dx.length) f.item12 = card.dx.map((d, i) => (i + 1) + '. ' + d).join('\n');
+  }
+  return f;
+}
+
 /* ===== 手機檢視頁：掃 QR 收卡片、本機儲存、加筆記（此檔不含任何病人資料） ===== */
 const LS = 'hwv:v1';
+/* 釘選：認床號（card.a），只存在這支手機；更新、重新同步卡片都不會掉 */
+const LSP = 'hwv:pins';
+const pins = new Set((() => { try { const a = JSON.parse(localStorage.getItem(LSP) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } })());
+function savePins() { try { localStorage.setItem(LSP, JSON.stringify([...pins])); } catch (e) { /* 無痕模式存不了就只在這次有效 */ } }
+/* 病房排序：先病房（A081）、再床號（28）；不符格式的排最後 */
+const bedKey = (a) => { const m = /^([A-Za-z]+)(\d*)\s*-\s*(\d+)/.exec(String(a || '')); return m ? [m[1].toUpperCase(), +m[2] || 0, +m[3]] : ['~', 0, 0]; };
+const cmpBed = (x, y) => { const p = bedKey(x), q = bedKey(y); return p[0] < q[0] ? -1 : p[0] > q[0] ? 1 : (p[1] - q[1]) || (p[2] - q[2]) || (x < y ? -1 : x > y ? 1 : 0); };
+const isFresh = (v) => Date.now() / 60000 - v.card.ts < 60; // 剛收取（一小時內）
+
 const $ = (s) => document.querySelector(s);
 let state = { cards: {}, cur: null }; // cards[alias] = { card, ink:{pages,strokes}, upd }；gone[alias]＝手機上刪除的時間
 let curAlias = null;
@@ -11163,6 +11448,7 @@ function load() {
   try { const s = JSON.parse(localStorage.getItem(LS) || 'null'); if (s && s.cards) state = Object.assign(state, s); } catch (e) { /* 空白開始 */ }
   if (!state.ink) state.ink = {};
   if (!state.notes) state.notes = {};
+  if (!state.drafts) state.drafts = {};
   for (const [a, v] of Object.entries(state.cards)) if (v.ink) { // 舊版（筆跡跟著卡片）→ 依床號另外存
     if (v.ink.strokes && v.ink.strokes.length && !state.ink[a]) state.ink[a] = { strokes: v.ink.strokes, marks: [], h: INK_H0 * (v.ink.pages || 1), ts: Date.now() };
     delete v.ink;
@@ -11175,26 +11461,33 @@ function purge() {
   // 不再自動清除：卡片、手寫、打字筆記都留到使用者按「刪除這位病人」；只清掉已經沒有對應病人的孤兒筆跡／筆記
   for (const k of Object.keys(state.ink || {})) if (!state.cards[k]) { delete state.ink[k]; ch = true; }
   for (const k of Object.keys(state.notes || {})) if (!state.cards[k]) { delete state.notes[k]; ch = true; }
+  for (const k of Object.keys(state.drafts || {})) if (!state.cards[k]) { delete state.drafts[k]; ch = true; }
   if (ch) { save(); if (curAlias && !state.cards[curAlias]) { curAlias = null; } }
   return ch;
 }
 function toast(t) { const el = $('#toast'); el.textContent = t; el.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => { el.style.opacity = 0; }, 2200); }
 
+/* 頁首（掃描／同步／設定）是黏在上面的；卡片標題列接著黏在它下面，所以要知道頁首多高 */
+function syncTop() { const t = document.querySelector('.top'); if (t) document.documentElement.style.setProperty('--toph', t.offsetHeight + 'px'); }
+addEventListener('resize', syncTop);
+
 /* ---------- 畫面 ---------- */
 function render() {
   purge();
-  const list = Object.entries(state.cards).sort((a, b) => b[1].upd - a[1].upd);
+  const list = Object.entries(state.cards).sort((a, b) => (pins.has(b[1].card.a) - pins.has(a[1].card.a)) || cmpBed(a[1].card.a, b[1].card.a));
   const pick = $('#pick');
   if (list.length) {
     const lab = (v) => (v.card.dp ? String(v.card.dp).slice(0, 8) + ' · ' : '') + v.card.a; // 左：科別 · 床號
-    const html = list.map(([a, v]) => `<option value="${cEsc(a)}"${a === curAlias ? ' selected' : ''}>${cEsc(lab(v))} · ${cEsc(fmtMin(v.card.ts))}</option>`).join('');
-    if (pick.dataset.h !== html) {
-      pick.innerHTML = html; pick.dataset.h = html;
-      $('#picklist').innerHTML = list.map(([a, v]) => `<button type="button" class="pi${a === curAlias ? ' on' : ''}" data-a="${cEsc(a)}"><span class="pl">${cEsc(lab(v))}</span><span class="pt">${cEsc(fmtMin(v.card.ts))}</span></button>`).join('');
+    const star = (v) => (pins.has(v.card.a) ? '<span class="st">★</span>' : '');
+    const html = list.map(([a, v]) => `<option value="${cEsc(a)}"${a === curAlias ? ' selected' : ''}>${cEsc(lab(v))}${pins.has(v.card.a) ? ' ★' : ''} · ${cEsc(fmtMin(v.card.ts))}</option>`).join('');
+    const psig = html + '|' + list.map(([a, v]) => (isFresh(v) ? 1 : 0)).join('');
+    if (pick.dataset.h !== psig) {
+      pick.innerHTML = html; pick.dataset.h = psig;
+      $('#picklist').innerHTML = list.map(([a, v]) => `<div class="pr"><div class="pb">${pins.has(v.card.a) ? '取消釘選' : '★ 釘選'}</div><button type="button" class="pi${a === curAlias ? ' on' : ''}${isFresh(v) ? ' fresh' : ''}" data-a="${cEsc(a)}" data-b="${cEsc(v.card.a)}"><span class="pl">${cEsc(lab(v))}${star(v)}</span><span class="pt">${cEsc(fmtMin(v.card.ts))}</span></button></div>`).join('');
     }
     pick.value = curAlias || '';
     const cur = state.cards[curAlias];
-    $('#pickbtn').innerHTML = cur ? `<span class="pl">${cEsc(lab(cur))}</span><span class="pt">${cEsc(fmtMin(cur.card.ts))}</span><span class="pc">▾</span>` : '<span class="pl">選擇病人</span><span class="pc">▾</span>';
+    $('#pickbtn').innerHTML = cur ? `<span class="pl">${cEsc(lab(cur))}${star(cur)}</span><span class="pt">${cEsc(fmtMin(cur.card.ts))}</span><span class="pc">▾</span>` : '<span class="pl">選擇病人</span><span class="pc">▾</span>';
     $('#picklist').querySelectorAll('.pi').forEach((el) => el.classList.toggle('on', el.dataset.a === curAlias));
     $('#pickw').hidden = false;
     $('#list').innerHTML = curAlias ? '' : '<div class="empty">請從上面的下拉選單選一位病人。</div>';
@@ -11216,10 +11509,11 @@ function render() {
     box.hidden = false;
   } else { selExit(); box.innerHTML = ''; box.dataset.sig = ''; box.hidden = true; }
   const bp = $('#btnpdf'); if (bp) bp.disabled = !(curAlias && state.cards[curAlias]);
+  syncTop();
   inkSync();
 }
 function delHTML() {
-  return `<div class="hwc"><div class="acts"><button id="ndel" class="danger">刪除這位病人${cloud && cloud.p ? '（含雲端）' : ''}</button></div></div>`;
+  return `<div class="delrow"><div class="acts"><button id="ndel" class="danger">刪除這位病人${cloud && cloud.p ? '（含雲端）' : ''}</button></div></div>`;
 }
 
 /* ---------- 手寫板（Apple Pencil／手指／滑鼠）：筆跡存成向量，只存在這支裝置 ----------
@@ -11276,6 +11570,8 @@ function inkDockApply() {
   fab.hidden = open || !curAlias || !$('#notes').hidden;
   fab.title = '筆記'; fab.setAttribute('aria-label', fab.title);
   fab.classList.toggle('has', !!curAlias && hasNotes(curAlias));
+  const pf = $('#plusfab'); pf.hidden = fab.hidden || !!draftOpen; if (pf.hidden) { $('#plusmenu').hidden = true; pf.classList.remove('on'); }
+  pf.classList.toggle('has', !!curAlias && !!state.drafts && NOTE_TYPES.some((k) => { const d = draftOf(curAlias, k); return d && !noteDraftEmpty(d) && !d.filled; }));
   if (!open) {
     ink.shown = null;
     if ($('#notes').hidden && noteAlias) { paperTrim(); noteSave(); noteAlias = null; } // 視窗被收掉（換成手機版面、病人被刪…）：先把打字內容存起來
@@ -11666,6 +11962,147 @@ window.addEventListener('mousedown', (e) => {
   d.strokes.push(s); inkDrawStroke(ink.ctx, s); inkGrow(d, pt[1]); d.ts = Date.now(); ink.wrote = true; inkSaveSoon();
 }, true);
 $('#inkfab').onclick = () => inkAction('open');
+
+/* ---------- 病歷草稿（＋）：Admission / Progress Note，打好後回電腦在 HIS 頁面按「帶入」 ---------- */
+let draftOpen = null; // { a: 床號, k: 'adm'|'prg' }
+let draftT = 0;
+function draftOf(a, k) { return state.drafts && state.drafts[a] && state.drafts[a][k]; }
+/* Admission 模板：內建預設＋使用者自己的版本（最多 NOTE_TPL_MAX 個，存在這台裝置）。cur＝新草稿使用的版本（沒選＝內建預設） */
+function tplState() {
+  let t = state.tpl;
+  if (t && t.adm && !t.list) { t = state.tpl = { list: [{ id: 't1', name: '我的模板', f: t.adm.f || {}, ts: t.adm.ts || 0 }], cur: 't1' }; } // 舊版只有一份 → 變成版本 1
+  if (!t || !Array.isArray(t.list)) t = state.tpl = { list: [], cur: null };
+  if (t.cur && !t.list.some((x) => x.id === t.cur)) t.cur = null;
+  return t;
+}
+const tplCur = () => { const t = tplState(); return t.cur ? t.list.find((x) => x.id === t.cur) : null; };
+const tplView = () => tplCur() || { f: Object.assign({}, NOTE_TPL_DEFAULT), ts: 0, builtin: true };
+function tplEdit(k, v) { // 改內建預設時，自動複製成新版本再改；回傳 false＝版本已滿
+  const t = tplState(); let cur = tplCur();
+  if (!cur) {
+    if (t.list.length >= NOTE_TPL_MAX) { toast('自訂版本已滿 ' + NOTE_TPL_MAX + ' 個：請先刪除一個，或切換到自己的版本再改'); return false; }
+    cur = { id: 't' + Date.now().toString(36), name: '我的模板 ' + (t.list.length + 1), f: Object.assign({}, NOTE_TPL_DEFAULT), ts: Date.now() };
+    t.list.push(cur); t.cur = cur.id; tplBar(); toast('內建預設不能直接改，已複製成「' + cur.name + '」');
+  }
+  if (v.trim() === '') cur.f[k] = ''; else cur.f[k] = v;
+  cur.ts = Date.now(); return true;
+}
+function tplBar() {
+  const t = tplState(); const sel = $('#tplsel'); sel.textContent = '';
+  const o0 = document.createElement('option'); o0.value = ''; o0.textContent = '內建預設'; sel.appendChild(o0);
+  for (const x of t.list) { const o = document.createElement('option'); o.value = x.id; o.textContent = x.name; sel.appendChild(o); }
+  sel.value = t.cur || ''; $('#tplren').disabled = $('#tpldel').disabled = !t.cur; $('#tpladd').disabled = t.list.length >= NOTE_TPL_MAX;
+  $('#tplcnt').textContent = t.list.length + '/' + NOTE_TPL_MAX;
+}
+const draftObj = () => (draftOpen.tpl ? tplView() : draftEnsure(draftOpen.a, draftOpen.k));
+function draftEnsure(a, k) {
+  if (!state.drafts) state.drafts = {};
+  const d = state.drafts[a] || (state.drafts[a] = {});
+  if (!d[k]) { d[k] = { f: noteStartF(k, state.cards[a] && state.cards[a].card, noteTplGet(tplState())), ts: Date.now(), filled: 0, pre: 1 }; save(); }
+  return d[k];
+}
+function draftStatus(d) {
+  if (!d || noteDraftEmpty(d)) return ['', ''];
+  if (!d.filled) return ['尚未帶入電腦', ''];
+  return d.ts > d.filled ? ['已帶入・之後又改過', 're'] : ['已帶入 ' + fmtMin(Math.floor(d.filled / 60000)), 'ok'];
+}
+function draftSave() { // 打字停手 0.8 秒存；同步走原本的筆記自動同步
+  clearTimeout(draftT);
+  draftT = setTimeout(() => { save(); if (!(draftOpen && draftOpen.tpl)) memoSoon(); }, 800);
+}
+function draftGrow(el) { el.style.height = 'auto'; el.style.height = Math.max(44, el.scrollHeight + 2) + 'px'; }
+function draftRender() {
+  const { a, k } = draftOpen; const form = NOTE_FORMS[k]; const d = draftObj(); const tpl = !!draftOpen.tpl;
+  $('#dtitle').textContent = tpl ? 'Admission 模板' : form.short + ' · ' + a;
+  $('#dprefill').hidden = tpl; $('#dtpl').hidden = tpl || k !== 'adm'; $('#dclear').textContent = tpl ? '還原預設' : '清空'; $('#tplbar').hidden = !tpl; if (tpl) { tplBar(); $('#dclear').hidden = !tplCur(); } else $('#dclear').hidden = false;
+  const ny = k === 'prg' ? noteYesterday(state.cards[a] && state.cards[a].card) : null;
+  $('#dnote').textContent = tpl ? '新的 Admission 草稿會用上面選的版本（再加上卡片資料預填）。自訂版本最多 ' + NOTE_TPL_MAX + ' 個；內建預設不能直接改，一改就會複製成新版本。只存在這台裝置，已建立的草稿不會被改。改完按「完成」。' : (k === 'prg' ? '預填的 S／A／P 與病情描述來自最近一篇病程' + (ny ? '（' + ny.d.slice(0, 10) + '）' : '（卡片裡沒有）') + '，O 是最新生命徵象與檢驗；請自己改成今天的內容。\n' : (k === 'adm' ? '一開始是你的模板＋卡片資料；右上「模板」可修改模板。\n' : '')) + '只能打字（手寫沒辦法轉成文字）。打好後回電腦，開 HIS 的' + (k === 'adm' ? '住院病歷編輯頁' : '病程記錄新增頁') + '，按畫面上的「帶入手機草稿」；床號要和 ' + a + ' 一致才會帶入。' + (cloud && cloud.p ? '' : '（還沒設定雲端同步，電腦拿不到草稿）');
+  const body = $('#dbody'); body.textContent = '';
+  for (const g of form.groups) {
+    const det = document.createElement('details'); const sum = document.createElement('summary');
+    const filled = g.f.filter((f) => d.f[f.k]).length;
+    const nm = document.createElement('span'); nm.textContent = g.t; const cnt = document.createElement('i'); cnt.textContent = filled ? filled + ' 項有內容' : '';
+    sum.append(nm, cnt); det.appendChild(sum);
+    det.open = !!g.open || filled > 0;
+    const fd = document.createElement('div'); fd.className = 'fd';
+    if (tpl && g.f.every((f) => f.ty === 'num')) continue; // 模板不放生命徵象（那是每位病人自己的）
+    const nums = g.f.filter((f) => f.ty === 'num'); const grid = nums.length ? document.createElement('div') : null;
+    if (grid) grid.className = 'row2';
+    for (const f of g.f) {
+      if (tpl && f.ty === 'num') continue;
+      let el; const wrap = f.ty === 'num' ? grid : fd;
+      if (f.ty === 'chk') {
+        const lb = document.createElement('label'); lb.className = 'ck'; el = document.createElement('input'); el.type = 'checkbox'; el.checked = d.f[f.k] === '1';
+        lb.append(el, document.createTextNode(f.l)); wrap.appendChild(lb);
+      } else {
+        const box = document.createElement('div'); const lb = document.createElement('label'); lb.textContent = f.l;
+        el = document.createElement(f.ty === 'area' ? 'textarea' : 'input'); if (f.ty !== 'area') { el.type = 'text'; el.inputMode = f.ty === 'num' ? 'decimal' : 'text'; }
+        el.value = d.f[f.k] || ''; el.spellcheck = false; el.autocapitalize = 'off'; if (f.ty === 'area') el.rows = 1;
+        box.append(lb, el); wrap.appendChild(box);
+      }
+      el.dataset.k = f.k;
+      el.addEventListener('input', () => {
+        const v = el.type === 'checkbox' ? (el.checked ? '1' : '') : el.value;
+        if (tpl) { if (!tplEdit(f.k, v)) { el.value = (tplView().f[f.k]) || ''; return; } if (el.tagName === 'TEXTAREA') draftGrow(el); draftSave(); return; }
+        if (v.trim() === '') delete d.f[f.k]; else d.f[f.k] = v;
+        d.ts = Date.now(); d.pre = 0;
+        if (el.tagName === 'TEXTAREA') draftGrow(el);
+        const n = g.f.filter((x) => d.f[x.k]).length; cnt.textContent = n ? n + ' 項有內容' : '';
+        draftStat(); draftSave();
+      });
+    }
+    if (grid) fd.appendChild(grid);
+    det.appendChild(fd); body.appendChild(det);
+    det.addEventListener('toggle', () => { if (det.open) det.querySelectorAll('textarea').forEach(draftGrow); });
+    if (det.open) requestAnimationFrame(() => det.querySelectorAll('textarea').forEach(draftGrow));
+  }
+  draftStat();
+}
+function draftStat() { if (draftOpen.tpl) { $('#dstat').textContent = ''; return; } const d = draftOf(draftOpen.a, draftOpen.k); const [t, c] = draftStatus(d); const el = $('#dstat'); el.textContent = t; el.className = c; }
+function draftShow(k) {
+  if (!curAlias || !state.cards[curAlias]) return;
+  draftOpen = { a: curAlias, k };
+  $('#plusmenu').hidden = true;
+  $('#draftov').hidden = false; document.body.style.overflow = 'hidden';
+  draftRender(); inkDockApply();
+}
+function draftClose() {
+  if (!draftOpen) return;
+  if (draftOpen.tpl) { clearTimeout(draftT); save(); draftOpen = { a: draftOpen.a, k: 'adm' }; draftRender(); $('#dbody').scrollTop = 0; return; } // 模板編輯完成：回到草稿
+  clearTimeout(draftT); const d = draftOpen.tpl ? null : draftOf(draftOpen.a, draftOpen.k);
+  if (d && noteDraftEmpty(d) && !d.filled) { delete state.drafts[draftOpen.a][draftOpen.k]; } // 什麼都沒寫：不留空草稿
+  save(); if (!draftOpen.tpl) memoSoon();
+  draftOpen = null; $('#draftov').hidden = true; document.body.style.overflow = ''; inkDockApply(); render();
+}
+function plusMenuToggle() {
+  const m = $('#plusmenu'); const show = m.hidden; m.hidden = !show; $('#plusfab').classList.toggle('on', show);
+  if (show) for (const k of NOTE_TYPES) { const d = draftOf(curAlias, k); m.querySelector('[data-nk="' + k + '"] i').classList.toggle('has', !!d && !noteDraftEmpty(d)); }
+}
+$('#plusfab').onclick = plusMenuToggle;
+$('#plusmenu').addEventListener('click', (e) => { const b = e.target.closest('[data-nk]'); if (b) { $('#plusfab').classList.remove('on'); draftShow(b.dataset.nk); } });
+document.addEventListener('click', (e) => { const m = $('#plusmenu'); if (!m.hidden && !e.target.closest('#plusmenu,#plusfab')) { m.hidden = true; $('#plusfab').classList.remove('on'); } });
+$('#dclose').onclick = draftClose;
+$('#dprefill').onclick = () => {
+  const { a, k } = draftOpen; const d = draftEnsure(a, k); const pre = noteStartF(k, state.cards[a] && state.cards[a].card, noteTplGet(tplState())); let n = 0;
+  for (const [f, v] of Object.entries(pre)) if (!d.f[f]) { d.f[f] = v; n++; }
+  if (n) { d.ts = Date.now(); save(); memoSoon(); draftRender(); toast('已用卡片資料補上 ' + n + ' 個空白欄位'); } else toast('沒有可補的空白欄位');
+};
+$('#dtpl').onclick = () => { const a = draftOpen.a; clearTimeout(draftT); save(); memoSoon(); draftOpen = { a, k: 'adm', tpl: true }; draftRender(); $('#dbody').scrollTop = 0; };
+$('#tplsel').onchange = () => { tplState().cur = $('#tplsel').value || null; save(); draftRender(); $('#dbody').scrollTop = 0; };
+$('#tpladd').onclick = () => {
+  const t = tplState(); if (t.list.length >= NOTE_TPL_MAX) { toast('自訂版本已滿 ' + NOTE_TPL_MAX + ' 個'); return; }
+  const nm = (prompt('新版本的名稱（會複製目前這份的內容）', '模板 ' + (t.list.length + 1)) || '').trim().slice(0, 20); if (!nm) return;
+  const n = { id: 't' + Date.now().toString(36), name: nm, f: Object.assign({}, tplView().f), ts: Date.now() }; t.list.push(n); t.cur = n.id; save(); draftRender();
+};
+$('#tplren').onclick = () => { const c = tplCur(); if (!c) return; const nm = (prompt('版本名稱', c.name) || '').trim().slice(0, 20); if (!nm) return; c.name = nm; save(); tplBar(); };
+$('#tpldel').onclick = () => { const c = tplCur(); if (!c || !confirm('刪除版本「' + c.name + '」？')) return; const t = tplState(); t.list = t.list.filter((x) => x.id !== c.id); t.cur = null; save(); draftRender(); };
+$('#dclear').onclick = () => {
+  if (draftOpen.tpl) { const c = tplCur(); if (!c || !confirm('把「' + c.name + '」的內容還原成內建預設？（這個版本改過的內容會消失）')) return; c.f = Object.assign({}, NOTE_TPL_DEFAULT); c.ts = Date.now(); save(); draftRender(); return; }
+  const { a, k } = draftOpen; const d = draftEnsure(a, k);
+  if (noteDraftEmpty(d)) return;
+  if (!confirm('清空這份 ' + NOTE_FORMS[k].short + ' 草稿的所有欄位？')) return;
+  d.f = {}; d.ts = Date.now(); d.pre = 0; save(); memoSoon(); draftRender();
+};
 window.addEventListener('resize', () => { if (!ink.drawing) { inkDockApply(); if (!$('#notes').hidden) inkLayout(); } noteFit(); });
 
 /* ---------- 掃描 ---------- */
@@ -11813,7 +12250,7 @@ async function syncNow(manual) {
     const mr = await memoSyncStep(r.memos || {}, keys, r.incr);
     if (r.now && !r.bad && !mr.err) state.since = { k: cloud.t, v: r.now - 120000 }; // 往前抓 2 分鐘：筆記是分片上傳的，確保片段湊得齊
     if (!state.seen) state.seen = {};
-    if (!mr.err) for (const a of Object.keys(state.cards)) state.seen[a] = Math.max(noteTs(state.notes && state.notes[a]), inkTs(state.ink && state.ink[a])); // 這個時間點本機與雲端一致
+    if (!mr.err) for (const a of Object.keys(state.cards)) state.seen[a] = Math.max(noteTs(state.notes && state.notes[a]), inkTs(state.ink && state.ink[a]), noteDraftTs(state.drafts && state.drafts[a])); // 這個時間點本機與雲端一致
     if (got || mr.applied || mr.pushed) { save(); render(); if (mr.applied && noteAlias) inkLayout(); }
     lastSync = Date.now(); renderCloudUi();
     if (r.bad) toast(`有 ${r.bad} 筆解不開（密碼不符？請重掃設定 QR）`);
@@ -11882,18 +12319,21 @@ function memoSoon() { // 筆記有改動：幾秒後自動同步（沒設定雲�
   clearTimeout(memoT);
   memoT = setTimeout(() => { if (syncing || ink.drawing || Date.now() - (ink.lastUp || 0) < 5000) memoSoon(); else syncNow(false); }, 6000); // 正在寫字就先等（同步完會重畫整個畫面，會卡）
 }
-async function memoSyncStep(remote, keys, incr) { // 先套用較新的雲端筆記，再把本機較新的傳上去
+const memoObj = (a) => ({ a, note: state.notes[a] || null, ink: state.ink[a] && inkTs(state.ink[a]) ? state.ink[a] : null, dr: state.drafts[a] && noteDraftsHas(state.drafts[a]) ? state.drafts[a] : null });
+const memoLocalTs = (a) => Math.max(noteTs(state.notes[a]), inkTs(state.ink[a]), noteDraftTs(state.drafts[a]));
+const memoLocalHas = (a) => !(state.notes[a] && noteEmpty(state.notes[a].html) && !(state.ink[a] && state.ink[a].strokes.length)) || noteDraftsHas(state.drafts[a]);
+async function memoSyncStep(remote, keys, incr) { // 先套用較新的雲端筆記／草稿，再把本機較新的傳上去
   const res = { applied: 0, pushed: 0, err: '' };
   if (!state.memoN) state.memoN = {};
   if (!state.notes) state.notes = {};
   if (!state.ink) state.ink = {};
+  if (!state.drafts) state.drafts = {};
   for (const [a, m] of Object.entries(remote)) state.memoN[a] = m.n;
   for (const a of Object.keys(state.cards)) {
     const rm = remote[a]; let up = false;
     if (incr && !rm) { // 增量下載：沒回傳＝雲端沒有比上次新的，不代表雲端沒有；只在本機真的有新改動時才上傳
-      const lt = Math.max(noteTs(state.notes[a]), inkTs(state.ink[a]));
-      if (lt > ((state.seen || {})[a] || 0) && !(state.notes[a] && noteEmpty(state.notes[a].html) && !(state.ink[a] && state.ink[a].strokes.length))) {
-        try { state.memoN[a] = await cloudPutMemo(cloud, keys, { a, note: state.notes[a] || null, ink: state.ink[a] && inkTs(state.ink[a]) ? state.ink[a] : null }, CLOUD_KEEP_H, viewSend, state.memoN[a] || 0); res.pushed++; } catch (e) { res.err = (e && e.message) || '筆記同步失敗'; }
+      if (memoLocalTs(a) > ((state.seen || {})[a] || 0) && memoLocalHas(a)) {
+        try { state.memoN[a] = await cloudPutMemo(cloud, keys, memoObj(a), CLOUD_KEEP_H, viewSend, state.memoN[a] || 0); res.pushed++; } catch (e) { res.err = (e && e.message) || '筆記同步失敗'; }
       }
       continue;
     }
@@ -11905,9 +12345,14 @@ async function memoSyncStep(remote, keys, incr) { // 先套用較新的雲端筆
     const lk = state.ink[a];
     if (rk && inkTs(rk) > inkTs(lk)) { if (!(ink.drawing && a === curAlias)) { state.ink[a] = rk; res.applied++; } }
     else if (lk && inkTs(lk) > inkTs(rk)) up = true;
+    for (const k of NOTE_TYPES) { // 草稿：每種各自比較時間
+      const rd = rm && rm.dr ? noteDraftClean(k, rm.dr[k]) : null;
+      const ld = state.drafts[a] && state.drafts[a][k];
+      if (rd && noteStamp(rd) > noteStamp(ld)) { if (!(draftOpen && draftOpen.a === a && draftOpen.k === k)) { (state.drafts[a] || (state.drafts[a] = {}))[k] = rd; res.applied++; } }
+      else if (ld && noteStamp(ld) > noteStamp(rd) && !noteDraftEmpty(ld)) up = true;
+    }
     if (up) {
-      const cn = state.notes[a]; const ck = state.ink[a];
-      try { state.memoN[a] = await cloudPutMemo(cloud, keys, { a, note: cn || null, ink: ck && inkTs(ck) ? ck : null }, CLOUD_KEEP_H, viewSend, state.memoN[a] || 0); res.pushed++; } catch (e) { res.err = (e && e.message) || '筆記同步失敗'; }
+      try { state.memoN[a] = await cloudPutMemo(cloud, keys, memoObj(a), CLOUD_KEEP_H, viewSend, state.memoN[a] || 0); res.pushed++; } catch (e) { res.err = (e && e.message) || '筆記同步失敗'; }
     }
   }
   return res;
@@ -11917,7 +12362,7 @@ async function dropPatients(list) {
   const now = Date.now();
   const pend = state.pend || (state.pend = {}); // 手機上已刪、但雲端還沒刪成功的床號：下次同步會再試
   for (const k of Object.keys(gone)) if (now - gone[k] > 4 * 86400000 && !pend[k]) delete gone[k];
-  for (const a of list) { delete state.cards[a]; if (state.ink) delete state.ink[a]; if (state.notes) delete state.notes[a]; gone[a] = now; if (cloud && cloud.p) pend[a] = now; }
+  for (const a of list) { delete state.cards[a]; if (state.ink) delete state.ink[a]; if (state.notes) delete state.notes[a]; if (state.drafts) delete state.drafts[a]; gone[a] = now; if (cloud && cloud.p) pend[a] = now; }
   if (list.includes(curAlias)) curAlias = null;
   save(); render();
   if (!(cloud && cloud.p)) { toast('已刪除'); return; }
@@ -12382,7 +12827,48 @@ $('#cpscan').onclick = () => { closeSettings(); startScan(); };
 $('#pwok').onclick = submitPass;
 $('#pwin').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submitPass(); } });
 $('#pickbtn').onclick = () => { $('#picklist').hidden = !$('#picklist').hidden; };
-$('#picklist').addEventListener('click', (e) => { const b = e.target.closest('.pi'); if (!b) return; $('#picklist').hidden = true; const pk = $('#pick'); pk.value = b.dataset.a; pk.dispatchEvent(new Event('change')); });
+let swipedAt = 0;
+$('#picklist').addEventListener('click', (e) => { const b = e.target.closest('.pi'); if (!b || Date.now() - swipedAt < 450) return; $('#picklist').hidden = true; const pk = $('#pick'); pk.value = b.dataset.a; pk.dispatchEvent(new Event('change')); });
+/* ---------- 病人清單：手指往右滑 → 釘選／取消釘選（放開時像彈簧回彈）；釘選的排最上面並在床號右邊加星星 ---------- */
+(function () {
+  const L = $('#picklist'); let g = null;
+  const spring = (el, x0) => { // 欠阻尼彈簧：x(t) = x0·e^(-ζωt)·cos(ωd·t)
+    const w = 2 * Math.PI * 2.4, z = 0.3, wd = w * Math.sqrt(1 - z * z), t0 = performance.now();
+    const step = (t) => { const s = (t - t0) / 1000, x = x0 * Math.exp(-z * w * s) * Math.cos(wd * s); if (s > 1 || (s > 0.25 && Math.abs(x) < 0.5)) { el.style.transform = ''; return; } el.style.transform = `translateX(${x}px)`; requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  };
+  const reset = () => { if (!g) return; g.b.style.transform = ''; g.b.parentNode.classList.remove('drag', 'arm'); g = null; };
+  L.addEventListener('pointerdown', (e) => { const b = e.target.closest('.pi'); if (!b || (e.pointerType === 'mouse' && e.button !== 0)) return; g = { b, id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, drag: false, cur: 0 }; });
+  L.addEventListener('pointermove', (e) => {
+    if (!g || e.pointerId !== g.id) return;
+    const dx = e.clientX - g.x, dy = e.clientY - g.y;
+    if (!g.drag) {
+      if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { g = null; return; } // 上下捲動
+      if (!(dx > 10 && dx > Math.abs(dy) * 1.5)) return;
+      g.drag = true; g.b.parentNode.classList.add('drag'); try { g.b.setPointerCapture(e.pointerId); } catch (err) { /* 沒有也行 */ }
+    }
+    g.dx = Math.max(0, dx);
+    g.cur = g.dx < 90 ? g.dx : 90 + (g.dx - 90) * 0.3; // 拉過頭有阻力
+    g.b.style.transform = `translateX(${g.cur}px)`;
+    g.b.parentNode.classList.toggle('arm', g.dx > 70);
+  });
+  const end = (e, cancel) => {
+    if (!g || e.pointerId !== g.id) return;
+    if (!g.drag) { g = null; return; }
+    const { b, cur, dx } = g, row = b.parentNode, bed = b.dataset.b;
+    swipedAt = Date.now();
+    row.classList.remove('drag', 'arm'); g = null;
+    spring(b, cur);
+    if (!cancel && dx > 70 && bed) {
+      if (pins.has(bed)) { pins.delete(bed); toast('已取消釘選 ' + bed); } else { pins.add(bed); toast('已釘選 ' + bed); }
+      savePins();
+      setTimeout(() => { $('#pick').dataset.h = ''; render(); }, 550); // 彈完再重排
+    }
+  };
+  L.addEventListener('pointerup', (e) => end(e, false));
+  L.addEventListener('pointercancel', (e) => end(e, true));
+})();
+setInterval(() => { document.querySelectorAll('#picklist .pi').forEach((el) => { const v = state.cards[el.dataset.a]; el.classList.toggle('fresh', !!v && isFresh(v)); }); }, 60000);
 document.addEventListener('click', (e) => { if (!$('#picklist').hidden && !e.target.closest('#pickw')) $('#picklist').hidden = true; });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#picklist').hidden = true; });
 $('#pick').onchange = (e) => { curAlias = e.target.value; save(); render(); scrollTo(0, 0); };
@@ -12444,7 +12930,7 @@ const UNIT_SEL = '.cell[data-vz],.med,.allergy,.ev,details,table tr,:scope > .pr
 function selPrepare() { // 卡片重畫後：加「選取」鈕、標記每個區塊裡可單獨選取的單位
   const box = $('#card'); if (!box) return;
   const hd = box.querySelector('.hd');
-  if (hd && !hd.querySelector('.selbtn')) { const b = document.createElement('button'); b.type = 'button'; b.className = 'selbtn'; b.textContent = '選取'; b.setAttribute('aria-label', '選取資料以複製給 AI'); hd.appendChild(b); }
+  if (hd && !hd.querySelector('.selbtn')) { const b = document.createElement('button'); b.type = 'button'; b.className = 'selbtn'; b.textContent = '複製'; b.setAttribute('aria-label', '選取資料以複製給 AI'); hd.appendChild(b); }
   box.querySelectorAll('.sec').forEach((sec) => {
     const h2 = sec.querySelector('h2'); if (h2) h2.classList.add('sh');
     const found = new Set();
@@ -12556,6 +13042,28 @@ $('#card').addEventListener('click', (e) => {
   if (sh) { const u = selUnitsOf(sh.closest('.sec')); const all = u.every((x) => sel.units.has(x)); u.forEach((x) => (all ? sel.units.delete(x) : sel.units.add(x))); } else if (sel.units.has(su)) sel.units.delete(su); else sel.units.add(su);
   selUpdate();
 }, true);
+const QS_DEFAULT = ['這個藥是甚麼', '撰寫住院病摘', '這是報告怎麼樣', '救命'];
+const quickList = () => (Array.isArray(state.quick) && state.quick.length ? state.quick : QS_DEFAULT);
+function quickRender() { // 常用問題按鈕：使用者可自訂（存在這台裝置）
+  const box = $('#selqs'); box.textContent = '';
+  for (const q of quickList()) { const b = document.createElement('button'); b.type = 'button'; b.dataset.q = q; b.textContent = q; if ($('#selq').value === q) b.classList.add('on'); box.appendChild(b); }
+  const ed = document.createElement('button'); ed.type = 'button'; ed.dataset.edit = '1'; ed.textContent = '✎ 編輯'; ed.className = 'qed'; box.appendChild(ed);
+}
+$('#selqs').addEventListener('click', (e) => { // 點一下填進輸入框（可再修改）；再點一次取消
+  if (e.target.closest('[data-edit]')) { $('#qtxt').value = quickList().join('\n'); $('#qedit').hidden = false; return; }
+  const b = e.target.closest('[data-q]'); if (!b) return; const q = $('#selq'); const on = b.classList.contains('on');
+  document.querySelectorAll('#selqs .on').forEach((x) => x.classList.remove('on'));
+  if (on) q.value = ''; else { q.value = b.dataset.q; b.classList.add('on'); }
+});
+$('#qcancel').onclick = () => { $('#qedit').hidden = true; };
+$('#qreset').onclick = () => { $('#qtxt').value = QS_DEFAULT.join('\n'); };
+$('#qsave').onclick = () => {
+  const list = $('#qtxt').value.split('\n').map((x) => x.trim().slice(0, 80)).filter(Boolean).slice(0, 12);
+  state.quick = list.length && JSON.stringify(list) !== JSON.stringify(QS_DEFAULT) ? list : undefined; // 沒改＝用預設
+  if (state.quick === undefined) delete state.quick;
+  save(); $('#qedit').hidden = true; quickRender(); toast('已儲存常用問題');
+};
+$('#selq').addEventListener('input', () => document.querySelectorAll('#selqs .on').forEach((x) => { if (x.dataset.q !== $('#selq').value) x.classList.remove('on'); }));
 $('#selx').onclick = selExit;
 $('#selall').onclick = () => { sel.units.clear(); selUpdate(); };
 $('#selq').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
@@ -12569,6 +13077,7 @@ $('#selcopy').onclick = async () => {
 };
 
 load();
+quickRender();
 loadCloud();
 applyPageTheme();
 curAlias = state.cards[state.cur] ? state.cur : null;
