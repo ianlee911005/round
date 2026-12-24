@@ -10785,7 +10785,7 @@ function reportHTML(t) {
 }
 
 /* ===== 版面：區塊順序、顯示與否、主題色（手機／平板的「設定 → 面板」）；layout 沒給＝預設 ===== */
-const CARD_SECS = [['hw', '身高體重'], ['hn', '住院註記提示'], ['al', '過敏'], ['dx', '住院診斷'], ['ad_cc', '主訴（入院）'], ['ad_pi', '現在疾病（入院）'], ['ad_ph', '過去病史（入院）'], ['ad_im', '臆斷（入院）'], ['vit', '生命徵象'], ['lab', '檢驗'], ['med', '目前使用中藥品'], ['io', 'I/O、引流（NIS）'], ['ord', '檢查檢驗醫囑'], ['rd', '一般報告內文'], ['sg', '手術史'], ['dc', '出院病摘'], ['op', '門診紀錄'], ['nt', '病程紀錄'], ['er', '急診紀錄'], ['ex', '補充頁'], ['trt', '治療處置'], ['nur', '護理紀錄'], ['na', '護理入院評估']];
+const CARD_SECS = [['hw', '身高體重'], ['hn', '住院註記提示'], ['al', '過敏'], ['dx', '住院診斷'], ['ad_cc', '主訴（入院）'], ['ad_pi', '現在疾病（入院）'], ['ad_ph', '過去病史（入院）'], ['ad_im', '臆斷（入院）'], ['vit', '生命徵象'], ['lab', '檢驗'], ['med', '目前使用中藥品'], ['mr', '給藥紀錄'], ['io', 'I/O、引流（NIS）'], ['ord', '檢查檢驗醫囑'], ['rd', '一般報告內文'], ['sg', '手術史'], ['dc', '出院病摘'], ['op', '門診紀錄'], ['nt', '病程紀錄'], ['er', '急診紀錄'], ['cs', '會診紀錄'], ['ex', '補充頁'], ['trt', '治療處置'], ['nur', '護理紀錄'], ['na', '護理入院評估']];
 function normLayout(l) {
   l = l || {};
   const ids = CARD_SECS.map((x) => x[0]);
@@ -10891,6 +10891,11 @@ S('med');
     }
   }
 
+S('mr');
+  if (card.mr && card.mr.length) {
+    P(`<h2>給藥紀錄（護理實際給藥時間，共 ${card.mr.length} 筆）</h2>`);
+    for (const x of card.mr) P(`<div class="med"><span class="n">${x[0] ? '<span class="tag">STAT</span>' : ''}${cEsc(x[1])}${x[2] ? ` <span class="chip">${cEsc(x[2])}</span>` : ''}</span><span class="d">${cEsc(x[3] || '（沒有執行時間）')}</span></div>`);
+  }
 S('io');
   // I/O
   P('<h2>I/O、引流、體重（NIS）</h2>');
@@ -10941,6 +10946,8 @@ S('nt');
   if (card.nt) P(`<h2>病程紀錄（${(card.nt.x || []).length ? `共 ${card.nt.x.length + 1} 篇，新到舊` : '最新一篇'}，點開看）</h2>` + blk('', secs(card.nt.s || []), `${card.nt.d || ''}${!(card.nt.x || []).length && card.nt.n > 1 ? ` · 共 ${card.nt.n} 篇（其餘在資料包）` : ''}`) + (card.nt.x || []).map((y) => blk('', secs(y[1] || []), y[0])).join(''));
 S('er');
   if (card.er) P('<h2>急診紀錄（最近一次，點開看）</h2>' + blk('', secs(card.er.s || []) + (card.er.x ? `<div class="sub" style="margin-top:6px">理學檢查</div><div class="pre" style="padding-left:0">${cEsc(card.er.x)}</div>` : ''), card.er.d || '急診'));
+S('cs');
+  if (card.cs && card.cs.length) P(`<h2>會診紀錄（共 ${card.cs.length} 筆，新到舊，點開看）</h2>` + card.cs.map((x) => blk('', `<div class="pre" style="padding-left:0">${cEsc(x[2] || '（沒有內文）')}</div>`, `${x[0]}${x[1] ? ' ' + x[1] : ''}`)).join(''));
 S('ex');
   if (card.ex && card.ex.length) {
     P('<h2>補充頁</h2>' + card.ex.map((r) => `<details><summary>${cEsc(r[0])}</summary><div class="pre">${cEsc(r[1])}</div></details>`).join(''));
