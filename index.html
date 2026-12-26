@@ -14,7 +14,8 @@ body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 -apple-system,
 .top{display:flex;gap:8px;align-items:center;padding:10px 0;position:sticky;top:0;background:var(--bg);z-index:5}
 .top h1{font-size:18px;margin:0;flex:1}
 button,select{font:inherit;border:1px solid var(--ln);background:var(--bg2);color:var(--tx);border-radius:10px;padding:8px 12px}
-#btnscan{background:var(--btn);color:#fff;border-color:var(--btn);font-weight:600}
+#btnlogin.ok{color:#1e9e5a;border-color:#1e9e5a;font-weight:800;font-size:17px;line-height:1;padding:8px 14px}
+#loginov{position:fixed;inset:0;z-index:43;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:14px}#loginov[hidden]{display:none}#loginov>div{background:var(--bg);border-radius:14px;padding:14px;width:100%;max-width:440px}
 .danger{color:var(--dng)}
 .row{display:flex;justify-content:space-between;width:100%;margin:0 0 6px;text-align:left}
 .row.on{border-color:var(--s1)}
@@ -150,19 +151,20 @@ body.selmode{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 #card.sel summary{pointer-events:auto}
 #copyfb{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:14px}#copyfb>div{background:var(--bg);border-radius:14px;padding:12px;width:min(100%,560px)}#copyfb textarea{height:46vh}
 </style></head><body>
-<div class="top"><div class="r1"><h1>查房卡</h1><button id="btnscan">掃描</button><button id="btnsync">同步</button><button id="btnset" aria-label="設定" title="設定">設定<i class="dot" id="setdot"></i></button></div><div id="pickw" hidden><button type="button" id="pickbtn" aria-haspopup="listbox"></button><select id="pick" aria-label="切換病人" tabindex="-1"></select><div id="picklist" role="listbox" hidden></div></div></div>
+<div class="top"><div class="r1"><h1>查房卡</h1><button id="btnscan">掃描</button><button id="btnlogin" aria-label="登入" title="登入">登入</button><button id="btnsync">同步</button><button id="btnset" aria-label="設定" title="設定">設定<i class="dot" id="setdot"></i></button></div><div id="pickw" hidden><button type="button" id="pickbtn" aria-haspopup="listbox"></button><select id="pick" aria-label="切換病人" tabindex="-1"></select><div id="picklist" role="listbox" hidden></div></div></div>
 <div id="setpanel" hidden>
 <div class="cp"><b>設定</b><button id="cpx" class="x" aria-label="關閉">✕</button></div>
 <div class="tabs"><button id="tabpanel" class="on">面板</button><button id="tabcloud">雲端</button></div>
 <div id="panepanel"></div>
 <div id="cloudpanel" hidden>
-<div id="cpstat" class="sub" style="margin:4px 0"></div>
+<div class="sub" style="margin:4px 0">登入／登出請按頁首的「登入」鈕。</div><div id="cpstat" class="sub" style="margin:4px 0"></div>
 <div id="cpinfo" class="sub" style="margin:2px 0 6px;word-break:break-all"></div>
-<div id="cloudpw" hidden><div class="sub" style="margin:0 0 6px">請輸入電腦上設定的那組密碼（只存在這支手機）：</div><div class="add"><input id="pwin" type="password" autocomplete="off" placeholder="密碼" enterkeyhint="done"><button id="pwok">確定</button></div></div>
-<div id="dirbox" style="margin:6px 0"><div class="sub" style="margin:0 0 4px">已在電腦上設定並按過「儲存」？只輸入密碼就能帶入：</div><input id="dirurl" placeholder="電話簿網址（只需貼一次）" style="width:100%;margin-bottom:4px" hidden><div class="add"><input id="dpw" type="password" autocomplete="off" placeholder="密碼" enterkeyhint="go"><button id="dgo">帶入</button></div></div>
 <div class="acts"><button id="cpscan">掃描設定 QR</button><button id="cpsync" hidden>立即同步</button><button id="cloudoff" class="danger" hidden>取消雲端同步</button></div>
 </div>
 </div>
+<div id="loginov" hidden><div><div class="cp"><b>登入</b><button id="lgx" class="x" aria-label="關閉">✕</button></div><div id="lgstat" class="sub" style="margin:4px 0 8px"></div><div id="cloudpw" hidden><div class="sub" style="margin:0 0 6px">請輸入電腦上設定的那組密碼（只存在這支手機）：</div><div class="add"><input id="pwin" type="password" autocomplete="off" placeholder="密碼" enterkeyhint="done"><button id="pwok">確定</button></div></div>
+<div id="dirbox" style="margin:6px 0"><div class="sub" style="margin:0 0 4px">已在電腦上設定並按過「儲存」？只輸入密碼就能帶入：</div><input id="dirurl" placeholder="電話簿網址（只需貼一次）" style="width:100%;margin-bottom:4px" hidden><div class="add"><input id="dpw" type="password" autocomplete="off" placeholder="密碼" enterkeyhint="go"><button id="dgo">帶入</button></div></div>
+<div class="acts"><button id="lgsync" hidden>立即同步</button><button id="lgout" class="danger" hidden>登出</button></div></div></div>
 <div id="list"></div>
 <div id="card" hidden></div>
 <div id="scan" hidden><video id="video" playsinline muted autoplay></video><div class="bar"><div id="bar"></div></div><div class="ctl"><div id="prog"></div><button id="stop" style="margin-top:8px">取消</button></div></div>
@@ -10437,6 +10439,7 @@ const CARD_CSS = `
 .hwc .kv b{display:inline-block;min-width:4.5em;color:var(--tx2);font-weight:500;margin-right:6px}
 .hwc .empty{color:var(--tx2);font-size:13px}
 .hwc tr.lz{cursor:pointer;-webkit-tap-highlight-color:rgba(37,125,224,.18)}.hwc tr.lz:active td{background:var(--bg2)}
+.hwc pre.mono{font:12px/1.4 ui-monospace,Menlo,Consolas,'Noto Sans Mono CJK TC',monospace;white-space:pre;overflow-x:auto;background:var(--bg2);border-radius:8px;padding:6px 8px;margin:4px 0}.hwc .fbwrap{display:grid;grid-template-columns:1fr;gap:10px 18px}@media (min-width:700px){.hwc .fbwrap{grid-template-columns:1fr 1fr}}.hwc .fbx{min-width:0}.hwc .fbi:focus-visible{outline:2px solid var(--s1)}.hwc .fbi:hover rect,.hwc .fbi:active rect{fill:rgba(37,125,224,.12)!important}.hwc .marbtn{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--ln);background:var(--bg2);color:var(--tx);border-radius:10px;padding:4px 12px;cursor:pointer}.hwc .marbtn:active{background:var(--ln)}
 .hwc .cell[data-vz]{cursor:pointer;-webkit-tap-highlight-color:rgba(37,125,224,.18)}
 .hwc .cell .zh{font-size:10px;color:var(--s1);text-align:right;margin-top:1px}
 .hwc .sec{display:block}
@@ -10704,10 +10707,10 @@ function labZoomSvg(card, ti, ri, narrow) {
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${cEsc(r[0])}趨勢圖" style="width:100%;height:auto;max-height:60vh;display:block">${g}</svg>${list}`;
 }
 
-/* ===== 魚骨圖（BMP：Na K Cl HCO3 BUN Cr Glu；CBC：WBC Hb Hct Plt）：取同一次抽血的值，H 紅 L 綠；點開可看放大圖並切換前後次 ===== */
+/* ===== 魚骨圖（BMP：Na K Cl HCO3 BUN Cr Glu；CBC：WBC Hb Hct Plt）：取同一次抽血的值，H 紅 L 綠；點任何一個項目 → 開該項目的檢驗趨勢圖 ===== */
 const FB_DEF = {
-  bmp: { name: 'BMP 魚骨圖', items: { na: ['NA', 'SODIUM'], k: ['K', 'POTASSIUM'], cl: ['CL', 'CHLORIDE'], hco3: ['HCO3', 'TCO2', 'CO2', 'BICARBONATE'], bun: ['BUN'], cr: ['CREA', 'CRE', 'CREATININE'], glu: ['GLU', 'GLUCOSE', 'GLUAC'] } },
-  cbc: { name: 'CBC 魚骨圖', items: { wbc: ['WBC'], hgb: ['HGB', 'HB', 'HEMOGLOBIN'], hct: ['HCT'], plt: ['PLT', 'PLATELET'] } },
+  bmp: { name: 'BMP', items: { na: ['NA', 'SODIUM'], k: ['K', 'POTASSIUM'], cl: ['CL', 'CHLORIDE'], hco3: ['HCO3', 'TCO2', 'CO2', 'BICARBONATE'], bun: ['BUN'], cr: ['CREA', 'CRE', 'CREATININE'], glu: ['GLU', 'GLUCOSE', 'GLUAC'] } },
+  cbc: { name: 'CBC', items: { wbc: ['WBC'], hgb: ['HGB', 'HB', 'HEMOGLOBIN'], hct: ['HCT'], plt: ['PLT', 'PLATELET'] } },
 };
 const fbNorm = (x) => String(x || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 function fbRows(tb, kind) { // 項目 → 該列在 tb.r 的位置
@@ -10726,34 +10729,44 @@ function fishboneSvg(card, ti, kind, narrow, j) {
   if (j == null || !draws.includes(j)) j = draws[draws.length - 1];
   if (j == null) return '<div class="empty">沒有資料</div>';
   const get = (k) => {
-    const ri = rows[k]; if (ri == null) return { v: '—', f: '.' };
-    const raw = tb.r[ri][1][j]; if (raw == null || raw === '') return { v: '—', f: '.' };
-    return { v: String(raw), f: (tb.r[ri][3] || '')[j] || '.' };
+    const ri = rows[k]; if (ri == null) return { v: '—', f: '.', ri: null };
+    const raw = tb.r[ri][1][j]; if (raw == null || raw === '') return { v: '—', f: '.', ri };
+    return { v: String(raw), f: (tb.r[ri][3] || '')[j] || '.', ri };
   };
-  const NAMES = { na: 'Na', k: 'K', cl: 'Cl', hco3: 'HCO₃', bun: 'BUN', cr: 'Cr', glu: 'Glucose', wbc: 'WBC', hgb: 'Hb', hct: 'Hct', plt: 'Plt' };
-  const txt = (k, x, y, big) => {
+  const NAMES = { na: 'Na⁺', k: 'K⁺', cl: 'Cl⁻', hco3: 'HCO₃', bun: 'BUN', cr: 'Cr', glu: 'Glucose', wbc: 'WBC', hgb: 'Hb', hct: 'HCT', plt: 'Plts' };
+  const txt = (k, x, y) => { // x＝中心，y＝數值基線（名稱在上方 26）；整組可點（開該項目的趨勢圖）
     const g = get(k); const c = g.f === 'H' || g.f === '!' ? 'var(--hi)' : g.f === 'L' ? 'var(--lo)' : 'var(--tx)';
     const ar = g.f === 'H' ? '↑' : g.f === 'L' ? '↓' : '';
-    return `<text x="${x}" y="${y - (big ? 26 : 26)}" text-anchor="middle" style="fill:var(--tx2);font-size:13px">${NAMES[k]}</text><text x="${x}" y="${y}" text-anchor="middle" style="fill:${c};font-size:${g.v.length > 6 ? 18 : 24}px;font-weight:700;font-variant-numeric:tabular-nums">${cEsc(g.v)}${ar}</text>`;
+    const inner = `<rect x="${x - 46}" y="${y - 44}" width="92" height="58" rx="8" style="fill:transparent"/><text x="${x}" y="${y - 26}" text-anchor="middle" style="fill:var(--tx2);font-size:13px">${NAMES[k]}</text><text x="${x}" y="${y}" text-anchor="middle" style="fill:${c};font-size:${g.v.length > 6 ? 18 : 24}px;font-weight:700;font-variant-numeric:tabular-nums">${cEsc(g.v)}${ar}</text>`;
+    return g.ri == null ? `<g>${inner}</g>` : `<g class="fbi" data-lz="${ti}.${g.ri}" role="button" tabindex="0" aria-label="${cEsc(NAMES[k])}，點一下看趨勢圖" style="cursor:pointer">${inner}</g>`;
   };
   const ln = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke:var(--tx2);stroke-width:2.2;stroke-linecap:round"/>`;
   let g = '';
-  const W = 460; const H = 190;
-  if (kind === 'bmp') {
-    g += ln(14, 95, 372, 95) + ln(128, 22, 128, 168) + ln(238, 22, 238, 168) + ln(330, 22, 372, 95) + ln(330, 168, 372, 95);
-    g += txt('na', 71, 78) + txt('k', 71, 152) + txt('cl', 183, 78) + txt('hco3', 183, 152) + txt('bun', 284, 78) + txt('cr', 284, 152);
-    g += txt('glu', 420, 102);
-  } else {
-    g += ln(14, 95, 446, 95) + ln(140, 22, 320, 168) + ln(140, 168, 320, 22);
-    g += txt('wbc', 76, 82) + txt('hgb', 230, 62) + txt('hct', 230, 154) + txt('plt', 392, 82);
+  const W = 480; const H = 190;
+  if (kind === 'bmp') { // 橫線＋兩條直線，右端分叉成「Y」，Glucose 在叉口裡
+    g += ln(14, 95, 345, 95) + ln(108, 22, 108, 168) + ln(232, 22, 232, 168) + ln(345, 95, 440, 30) + ln(345, 95, 432, 162);
+    g += txt('na', 61, 80) + txt('k', 61, 152) + txt('cl', 170, 80) + txt('hco3', 170, 152) + txt('bun', 289, 80) + txt('cr', 289, 152);
+    g += txt('glu', 408, 106);
+  } else { // 左右兩個「>」「<」夾一條橫線：WBC 在左叉、Plts 在右叉，Hb 在線上、HCT 在線下
+    g += ln(20, 19, 156, 95) + ln(20, 171, 156, 95) + ln(156, 95, 332, 95) + ln(467, 19, 332, 95) + ln(467, 171, 332, 95);
+    g += txt('wbc', 66, 106) + txt('hgb', 244, 84) + txt('hct', 244, 152) + txt('plt', 410, 106);
   }
-  const svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${cEsc(FB_DEF[kind].name)}" style="width:100%;height:auto;display:block;font-family:inherit">${g}</svg>`;
-  return svg;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${cEsc(FB_DEF[kind].name)}魚骨圖" style="width:100%;height:auto;display:block;font-family:inherit">${g}</svg>`;
 }
 function fishboneBlock(card, ti, kind, narrow, j) {
   const tb = (card.labs || [])[ti]; const draws = fbDraws(tb, kind);
   const jj = j == null || !draws.includes(j) ? draws[draws.length - 1] : j;
   return `<div class="sub" style="margin:2px 0 0">${cEsc(FB_DEF[kind].name)} · ${cEsc(fmtMin(tb.d[jj]))}</div>${fishboneSvg(card, ti, kind, narrow, jj)}`;
+}
+/* 魚骨圖區塊：BMP＋CBC 放在同一個區塊（平板左右、手機上下） */
+function fishboneHTML(card) {
+  const out = [];
+  for (const kind of ['bmp', 'cbc']) {
+    let best = -1; let bn = 1;
+    (card.labs || []).forEach((tb, ti) => { const n = Object.keys(fbRows(tb, kind)).length; if (n > bn && fbDraws(tb, kind).length) { best = ti; bn = n; } });
+    if (best >= 0) out.push(`<div class="fbx">${fishboneBlock(card, best, kind, true)}</div>`);
+  }
+  return out.length ? `<h2>魚骨圖（點項目看趨勢圖）</h2><div class="fbwrap">${out.join('')}</div>` : '';
 }
 /* 生命徵象放大圖的橫軸縮放／平移：按鈕、滑鼠滾輪、雙指縮放、單指／滑鼠拖曳；每次操作就用新的檢視範圍重畫 */
 function wireVzZoom(ov, card, key, narrow, C) {
@@ -10802,19 +10815,16 @@ function bindVitalZoom(root, getCard) {
   root.__vz = 1;
   const open = (cell) => {
     const card = getCard();
-    const key = cell && (cell.getAttribute('data-vz') || cell.getAttribute('data-lz') || cell.getAttribute('data-fb'));
+    const isMar = cell && cell.hasAttribute('data-mar');
+    const key = cell && (isMar ? 'mar' : cell.getAttribute('data-vz') || cell.getAttribute('data-lz'));
     if (!card || !key) return;
     const isLab = cell.hasAttribute('data-lz');
-    const isFb = cell.hasAttribute('data-fb');
     const narrow = typeof innerWidth === 'number' && innerWidth < 600;
     let title; let body; let wireNow = 0;
-    let fbState = null;
-    if (isFb) {
-      const [tis, kind] = key.split('.'); const ti = Number(tis); const tb = (card.labs || [])[ti];
-      const draws = tb ? fbDraws(tb, kind) : []; fbState = { ti, kind, draws, at: draws.length - 1 };
-      title = `${card.a} · ${FB_DEF[kind] ? FB_DEF[kind].name : ''}${tb ? '（' + tb.n + '）' : ''}`;
-      const bs0 = 'font:inherit;border:1px solid var(--ln);background:var(--bg2);color:var(--tx);border-radius:10px;padding:4px 12px;min-width:40px';
-      body = `<div style="display:flex;gap:6px;align-items:center;margin:6px 0"><button type="button" data-fbb="p" style="${bs0}" aria-label="前一次">◀ 前一次</button><button type="button" data-fbb="n" style="${bs0}" aria-label="後一次">後一次 ▶</button></div><div class="fbbox" style="max-width:640px;margin:0 auto">${draws.length ? fishboneBlock(card, ti, kind, narrow, draws[fbState.at]) : '<div class="empty">沒有資料</div>'}</div>`;
+    if (isMar) {
+      title = `${card.a} · 給藥紀錄`;
+      const list = (card.mr || []).map((x) => `<div class="med"><span class="n">${x[0] ? '<span class="tag">STAT</span>' : ''}${cEsc(x[1])}${x[2] ? ` <span class="chip">${cEsc(x[2])}</span>` : ''}</span><span class="d">${cEsc(x[3] || '（沒有執行時間）')}</span></div>`).join('');
+      body = `<div class="hwc-mar">${marMatrix(card.mr || [])}<details><summary>逐筆明細</summary>${list}</details></div>`;
     } else if (isLab) {
       const [ti, ri] = key.split('.').map(Number);
       const tb = (card.labs || [])[ti]; const r = tb && tb.r[ri];
@@ -10841,13 +10851,8 @@ function bindVitalZoom(root, getCard) {
     document.addEventListener('keydown', onKey, true);
     (document.body || document.documentElement).appendChild(ov);
     if (wireNow) wireVzZoom(ov, card, key, narrow, wireNow);
-    if (fbState) ov.addEventListener('click', (e) => {
-      const b = e.target.closest && e.target.closest('[data-fbb]'); if (!b || !fbState.draws.length) return;
-      fbState.at = Math.max(0, Math.min(fbState.draws.length - 1, fbState.at + (b.getAttribute('data-fbb') === 'p' ? -1 : 1)));
-      const bx = ov.querySelector('.fbbox'); if (bx) bx.innerHTML = fishboneBlock(card, fbState.ti, fbState.kind, narrow, fbState.draws[fbState.at]);
-    });
   };
-  const SELZ = '.cell[data-vz],tr[data-lz],.fbx[data-fb]';
+  const SELZ = '.cell[data-vz],tr[data-lz],g[data-lz],button[data-mar]';
   root.addEventListener('click', (e) => { const c = e.target.closest && e.target.closest(SELZ); if (c && root.contains(c)) open(c); });
   root.addEventListener('keydown', (e) => { if (e.key !== 'Enter' && e.key !== ' ') return; const c = e.target.closest && e.target.closest(SELZ); if (c) { e.preventDefault(); open(c); } });
 }
@@ -10864,6 +10869,12 @@ function reportHTML(t) {
   const lines = String(fmtReportTextC(t)).split('\n');
   const out = [];
   for (let i = 0; i < lines.length;) {
+    if (/^```/.test(lines[i])) { // 用空白對齊的原樣表格：等寬字、不換行（可左右捲動）
+      let j = i + 1; const buf = [];
+      while (j < lines.length && !/^```/.test(lines[j])) { buf.push(lines[j]); j++; }
+      out.push(`<pre class="mono">${cEsc(buf.join('\n'))}</pre>`);
+      i = j + 1; continue;
+    }
     if (/^\|.*\|$/.test(lines[i]) && i + 1 < lines.length && /^\|[-| ]+\|$/.test(lines[i + 1])) {
       const cells = (l) => l.replace(/^\s*\|/, '').replace(/\|\s*$/, '').split('|').map((x) => x.trim()); // 儲存格內容不會有「|」（產生時已換成「/」）；連續空格被壓縮時也不會錯位
       let h = '<table style="margin:4px 0"><tr>' + cells(lines[i]).map((x) => `<th>${cEsc(x)}</th>`).join('') + '</tr>';
@@ -10872,7 +10883,7 @@ function reportHTML(t) {
       out.push(h + '</table>');
     } else { out.push(cEsc(lines[i])); i++; }
   }
-  return out.join('\n').replace(/<\/table>\n/g, '</table>');
+  return out.join('\n').replace(/<\/table>\n/g, '</table>').replace(/<\/pre>\n/g, '</pre>');
 }
 
 /* ===== 版面：區塊順序、顯示與否、主題色（手機／平板的「設定 → 面板」）；layout 沒給＝預設 ===== */
@@ -10936,16 +10947,18 @@ function marMatrix(mr) {
   return h + '</tbody></table></div><div class="sub">綠點＝護理實際給藥時間（簽用紀錄）；左邊欄固定，可左右捲動；備註＝藍字備註</div></div>';
 }
 
-const CARD_SECS = [['hw', '身高體重'], ['hn', '住院註記提示'], ['al', '過敏'], ['dx', '住院診斷'], ['ad_cc', '主訴（入院）'], ['ad_pi', '現在疾病（入院）'], ['ad_ph', '過去病史（入院）'], ['ad_im', '臆斷（入院）'], ['vit', '生命徵象'], ['lab', '檢驗'], ['med', '目前使用中藥品'], ['mr', '給藥紀錄'], ['io', 'I/O、引流（NIS）'], ['ord', '檢查檢驗醫囑'], ['rd', '一般報告內文'], ['sg', '手術史'], ['dc', '出院病摘'], ['op', '門診紀錄'], ['nt', '病程紀錄'], ['er', '急診紀錄'], ['cs', '會診紀錄'], ['ex', '補充頁'], ['trt', '治療處置'], ['nur', '護理紀錄'], ['na', '護理入院評估']];
+const CARD_SECS = [['hw', '身高體重'], ['hn', '住院註記提示'], ['al', '過敏'], ['dx', '住院診斷'], ['ad_cc', '主訴（入院）'], ['ad_pi', '現在疾病（入院）'], ['ad_ph', '過去病史（入院）'], ['ad_im', '臆斷（入院）'], ['vit', '生命徵象'], ['lab', '檢驗'], ['fb', '魚骨圖（BMP／CBC）'], ['med', '目前使用中藥品'], ['mr', '給藥紀錄按鈕（在使用中藥品旁）'], ['io', 'I/O、引流（NIS）'], ['ord', '檢查檢驗醫囑'], ['rd', '一般報告內文'], ['sg', '手術史'], ['dc', '出院病摘'], ['op', '門診紀錄'], ['nt', '病程紀錄'], ['er', '急診紀錄'], ['cs', '會診紀錄'], ['ex', '補充頁'], ['trt', '治療處置'], ['nur', '護理紀錄'], ['na', '護理入院評估']];
 function normLayout(l) {
   l = l || {};
   const ids = CARD_SECS.map((x) => x[0]);
   const order = (Array.isArray(l.order) ? l.order : []).filter((x, i, a) => ids.includes(x) && a.indexOf(x) === i);
-  for (const id of ids) if (!order.includes(id)) order.push(id); // 之後新增的區塊補在最後
+  const AFTER = { fb: 'lab' }; // 新增的區塊若有指定位置，補在那個區塊後面（舊設定也一樣）；其餘補在最後
+  for (const id of ids) if (!order.includes(id)) { const pv = AFTER[id]; if (pv && order.includes(pv)) order.splice(order.indexOf(pv) + 1, 0, id); else order.push(id); }
   return { order, hide: (Array.isArray(l.hide) ? l.hide : []).filter((x) => ids.includes(x)), theme: ['l', 'd'].includes(l.theme) ? l.theme : 'auto', accent: l.accent || 'blue', nots: !!l.nots, fs: ['s', 'l'].includes(l.fs) ? l.fs : 'm' };
 }
 
-function renderCardHTML(card, layout) {
+function renderCardHTML(card, layout, opts) {
+  const pdf = !!(opts && opts.pdf); // 匯出 PDF：給藥紀錄直接展開（PDF 上沒有按鈕可按）
   card_ts_ref.v = card.ts;
   const lay = normLayout(layout);
   const h = [];
@@ -11021,16 +11034,14 @@ S('lab');
         }).join('')}</tr>`);
       });
       P('</table>');
-      for (const kind of ['bmp', 'cbc']) {
-        if (Object.keys(fbRows(tb, kind)).length < 2 || !fbDraws(tb, kind).length) continue;
-        P(`<div class="fbx" data-fb="${ti}.${kind}" role="button" tabindex="0" aria-label="${cEsc(FB_DEF[kind].name)}，點一下看放大圖" style="max-width:380px;margin:8px 0;cursor:pointer;-webkit-tap-highlight-color:rgba(37,125,224,.18)">${fishboneBlock(card, ti, kind, true)}</div>`);
-      }
     });
   }
 
+S('fb');
+  P(fishboneHTML(card));
 S('med');
   // 藥物
-  P('<h2>目前使用中藥品</h2>');
+  P(`<h2 style="display:flex;align-items:center;justify-content:space-between;gap:8px">目前使用中藥品${card.mr && card.mr.length && !lay.hide.includes('mr') && !pdf ? `<button type="button" class="marbtn" data-mar="1" aria-label="給藥紀錄">給藥紀錄 ${card.mr.length}</button>` : ''}</h2>`);
   if (!card.meds) P('<div class="empty">尚未擷取</div>');
   else if (!card.meds.length) P('<div class="empty">沒有使用中的藥品</div>');
   else {
@@ -11046,12 +11057,8 @@ S('med');
     }
   }
 
-S('mr');
-  if (card.mr && card.mr.length) {
-    const list = card.mr.map((x) => `<div class="med"><span class="n">${x[0] ? '<span class="tag">STAT</span>' : ''}${cEsc(x[1])}${x[2] ? ` <span class="chip">${cEsc(x[2])}</span>` : ''}</span><span class="d">${cEsc(x[3] || '（沒有執行時間）')}</span></div>`).join('');
-    P(`<h2>給藥紀錄（護理實際給藥時間，共 ${card.mr.length} 筆）</h2>`);
-    if (MAR_MATRIX) { P(marMatrix(card.mr)); P(`<details><summary>逐筆明細</summary>${list}</details>`); } else P(list);
-  }
+S('mr'); // 給藥紀錄改成「目前使用中藥品」旁邊的按鈕，點了才跳出頁面（見上）；只有匯出 PDF 時直接展開
+  if (pdf && card.mr && card.mr.length) P(`<h2>給藥紀錄（護理實際給藥時間，共 ${card.mr.length} 筆）</h2>${marMatrix(card.mr)}`);
 S('io');
   // I/O
   P('<h2>I/O、引流、體重（NIS）</h2>');
@@ -12396,7 +12403,11 @@ function saveCloud() { try { localStorage.setItem(LSC, JSON.stringify(cloud)); }
 function renderCloudUi() {
   const ready = !!(cloud && cloud.p);
   $('#cpsync').hidden = !ready;
-  $('#cloudpw').hidden = !(cloud && !cloud.p);
+  $('#cloudpw').hidden = !(cloud && !cloud.p) || ready;
+  $('#dirbox').hidden = ready; // 已登入：不再顯示輸入密碼的欄位
+  { const bl = $('#btnlogin'); bl.textContent = ready ? '✓' : '登入'; bl.className = ready ? 'ok' : ''; bl.title = bl.ariaLabel = ready ? '已登入（點一下看狀態）' : '登入'; }
+  $('#lgsync').hidden = !ready; $('#lgout').hidden = !cloud;
+  $('#lgstat').textContent = ready ? '已登入：按「同步」就會下載電腦傳來的卡片' + (lastSync ? '（上次同步 ' + new Date(lastSync).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' }) + '）' : '') : cloud ? '已收到窗口設定，請輸入電腦上設定的那組密碼' : '輸入你在電腦上設定的那組密碼';
   $('#btnset').className = ready ? 'ok' : cloud ? 'pw' : ''; // 設定鈕右上角的小圓點：綠＝已連線、橘＝還沒輸入密碼
   $('#cpstat').textContent = ready ? '已連線：可按「立即同步」下載電腦傳來的卡片' + (lastSync ? '（上次同步 ' + new Date(lastSync).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' }) + '）' : '') : cloud ? '已收到窗口設定，還差密碼' : '尚未設定：在電腦的「傳送」選 Google Sheet 雲端，顯示設定 QR 後按下方掃描';
   let info = '';
@@ -12412,7 +12423,7 @@ function applyCloud(c) {
   cloud = { u: c.u, t: c.t, p: same ? cloud.p : '' };
   cloudKeysP = null;
   saveCloud(); renderCloudUi();
-  if (cloud.p) { toast('設定已更新，正在同步…'); syncNow(true); } else { toast('已收到窗口設定，請輸入密碼'); openSettings('cloud'); const i = $('#pwin'); if (i) i.focus(); }
+  if (cloud.p) { toast('設定已更新，正在同步…'); syncNow(true); } else { toast('已收到窗口設定，請輸入密碼'); openLogin(); }
 }
 async function submitPass() {
   const v = $('#pwin').value;
@@ -12424,7 +12435,7 @@ async function submitPass() {
     if (keys.tok !== cloud.t) { toast('密碼不符（請輸入電腦上設定的那組）'); return; }
     cloud.p = v; cloudKeysP = Promise.resolve(keys);
     saveCloud(); $('#pwin').value = ''; renderCloudUi();
-    toast('密碼正確，正在同步…');
+    toast('密碼正確，正在同步…'); closeLogin();
     syncNow(true);
   } catch (e) { toast('密碼處理失敗'); } finally { b.disabled = false; }
 }
@@ -12943,7 +12954,7 @@ async function pdfBuild(withNotes, say) {
   const host = document.createElement('div'); host.id = 'pdfsrc';
   host.style.cssText = `position:absolute;left:-20000px;top:0;width:${PDF_W}px;padding:6px 12px 14px;background:#fff;color:#191919;font:15px/1.45 -apple-system,"PingFang TC","Noto Sans TC",sans-serif`;
   const now = new Date();
-  host.innerHTML = `<div class="pdfhead"><b>查房卡 · ${cEsc(alias)}</b><span>資料時間 ${cEsc(fmtMin(v.card.ts))} · 匯出 ${now.getFullYear()}/${now.getMonth() + 1}/${now.getDate()} ${pad2(now.getHours())}:${pad2(now.getMinutes())}</span></div>` + renderCardHTML(v.card, { order: layout.order, hide: layout.hide });
+  host.innerHTML = `<div class="pdfhead"><b>查房卡 · ${cEsc(alias)}</b><span>資料時間 ${cEsc(fmtMin(v.card.ts))} · 匯出 ${now.getFullYear()}/${now.getMonth() + 1}/${now.getDate()} ${pad2(now.getHours())}:${pad2(now.getMinutes())}</span></div>` + renderCardHTML(v.card, { order: layout.order, hide: layout.hide }, { pdf: true });
   const hw = host.querySelector('.hwc'); if (hw) { hw.classList.remove('d'); hw.classList.add('l'); hw.style.background = '#fff'; }
   host.querySelectorAll('details').forEach((d) => { // 展開所有「點開看」的內容
     const box = document.createElement('div'); box.className = 'dtl';
@@ -13018,7 +13029,14 @@ $('#pdfopen').onclick = () => { window.open(pdfUrl, '_blank'); };
 
 $('#btnscan').onclick = startScan;
 $('#stop').onclick = stopScan;
-$('#btnsync').onclick = () => { if (cloud && cloud.p) syncNow(true); else { toast(cloud ? '先輸入密碼' : '先設定雲端同步'); openSettings('cloud'); } };
+function openLogin() { renderCloudUi(); $('#loginov').hidden = false; const i = cloud && !cloud.p ? $('#pwin') : $('#dpw'); if (i) setTimeout(() => i.focus(), 50); }
+function closeLogin() { $('#loginov').hidden = true; }
+$('#btnlogin').onclick = openLogin;
+$('#lgx').onclick = closeLogin;
+$('#loginov').addEventListener('click', (e) => { if (e.target === $('#loginov')) closeLogin(); });
+$('#lgsync').onclick = () => { closeLogin(); syncNow(true); };
+$('#lgout').onclick = () => { if (!confirm('登出：這支手機會忘記密碼與雲端設定（電腦上的帳號與雲端資料不受影響）。確定？')) return; cloud = null; cloudKeysP = null; try { localStorage.removeItem(LSC); } catch (e) { /* 略 */ } renderCloudUi(); toast('已登出'); };
+$('#btnsync').onclick = () => { if (cloud && cloud.p) syncNow(true); else { toast('請先登入'); openLogin(); } };
 $('#cpsync').onclick = () => syncNow(true);
 $('#btnset').onclick = () => { if (!$('#setpanel').hidden) closeSettings(); else openSettings(); };
 $('#tabpanel').onclick = () => openSettings('panel');
@@ -13041,7 +13059,7 @@ async function dirGo() {
     const keys = await cloudKeys(v);
     cloud = { u: r.u, t: keys.tok, p: v }; cloudKeysP = Promise.resolve(keys);
     saveCloud(); $('#dpw').value = ''; renderCloudUi();
-    toast('已帶入，正在同步…'); syncNow(true);
+    toast('已帶入，正在同步…'); closeLogin(); syncNow(true);
   } catch (e) { toast(e && e.name === 'AbortError' ? '連線逾時' : (e && e.message) || '失敗'); }
 }
 $('#dgo').onclick = dirGo;
