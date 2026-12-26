@@ -10384,6 +10384,32 @@ const CARD_CSS = `
 .hwc .med{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid var(--ln);font-size:13px}
 .hwc .med .n{flex:1;min-width:0;word-break:break-word}
 .hwc .med .d{color:var(--tx2);white-space:nowrap}
+.hwc .mar{margin:4px 0 8px}
+.hwc .mar input{position:absolute;opacity:0;pointer-events:none}
+.hwc .mar .tabs{display:flex;flex-wrap:wrap;gap:2px;background:var(--bg2);border:1px solid var(--ln);border-radius:8px;padding:3px;margin-bottom:6px}
+.hwc .mar .tabs label{padding:3px 9px;border-radius:6px;font-size:12px;color:var(--tx2);cursor:pointer}
+.hwc .mar #mf0:checked~.tabs label[for=mf0],.hwc .mar #mf1:checked~.tabs label[for=mf1],.hwc .mar #mf2:checked~.tabs label[for=mf2],.hwc .mar #mf3:checked~.tabs label[for=mf3]{background:var(--bg);color:var(--tx);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.hwc .mar:has(#mf1:checked) tr[data-k]:not([data-k=stat]),.hwc .mar:has(#mf2:checked) tr[data-k]:not([data-k=reg]),.hwc .mar:has(#mf3:checked) tr[data-k]:not([data-k=prn]){display:none}
+.hwc .mar .mx{overflow:auto;max-height:70vh;border:1px solid var(--ln);border-radius:8px}
+.hwc .mar table{border-collapse:separate;border-spacing:0;font-size:12px;width:max-content;min-width:100%}
+.hwc .mar thead th{position:sticky;top:0;z-index:3;background:var(--bg2);border-bottom:1px solid var(--ln);border-right:1px solid var(--ln);padding:5px 4px;text-align:center;font-weight:700;min-width:78px}
+.hwc .mar thead th small{display:block;font-weight:400;color:var(--tx2);font-size:10px}
+.hwc .mar thead th.hd{text-align:left;left:0;z-index:4;width:138px;min-width:138px;max-width:138px;font-size:10px;letter-spacing:.3px;color:var(--tx2)}
+.hwc .mar thead th.nw{background:var(--newb);color:#111}
+.hwc .mar tbody th{position:sticky;left:0;z-index:2;background:var(--bg);text-align:left;vertical-align:top;padding:6px 6px;border-bottom:1px solid var(--ln);border-right:2px solid var(--ln);width:138px;min-width:138px;max-width:138px;font-weight:400;white-space:normal;color:var(--tx)}
+.hwc .mar .mn{font-weight:700;font-size:13px;line-height:1.25;word-break:break-word}
+.hwc .mar .mn .bd{float:right;margin:1px 0 0 4px}
+.hwc .mar .ms{color:var(--tx2);font-size:11px;margin-top:2px}
+.hwc .mar .mt{color:var(--tx2);font-size:10.5px;margin-top:2px;word-break:break-word}
+.hwc .mar .mt b{color:var(--s1);font-weight:600}
+.hwc .mar .bd{display:inline-block;font-size:10px;font-weight:700;border-radius:4px;padding:0 5px;margin:2px 0 0;border:1px solid var(--ln);color:var(--tx2)}
+.hwc .mar .bd.st{color:var(--s2);border-color:var(--s2)}
+.hwc .mar .bd.pr{color:#0f766e;border-color:#0f766e}
+.hwc .mar tbody td{vertical-align:top;padding:5px 3px;border-bottom:1px solid var(--ln);border-right:1px solid var(--ln);text-align:center}
+.hwc .mar td.nw{background:var(--bg2)}
+.hwc .mar .ch{display:flex;align-items:center;justify-content:center;gap:4px;border:1px solid var(--ln);border-radius:6px;padding:2px 4px;margin:0 auto 3px;font-weight:600;font-variant-numeric:tabular-nums;background:var(--bg)}
+.hwc .mar .ch i{width:7px;height:7px;border-radius:50%;background:var(--lo);display:inline-block}
+.hwc .mar .no{color:var(--tx2);opacity:.5}
 .hwc .tl{border-left:2px solid var(--ln);margin-left:4px;padding-left:10px}
 .hwc .tl .ev{margin:0 0 8px;font-size:13px}
 .hwc .tl .ev{white-space:pre-line;overflow-wrap:anywhere}
@@ -10677,6 +10703,58 @@ function labZoomSvg(card, ti, ri, narrow) {
   }
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${cEsc(r[0])}趨勢圖" style="width:100%;height:auto;max-height:60vh;display:block">${g}</svg>${list}`;
 }
+
+/* ===== 魚骨圖（BMP：Na K Cl HCO3 BUN Cr Glu；CBC：WBC Hb Hct Plt）：取同一次抽血的值，H 紅 L 綠；點開可看放大圖並切換前後次 ===== */
+const FB_DEF = {
+  bmp: { name: 'BMP 魚骨圖', items: { na: ['NA', 'SODIUM'], k: ['K', 'POTASSIUM'], cl: ['CL', 'CHLORIDE'], hco3: ['HCO3', 'TCO2', 'CO2', 'BICARBONATE'], bun: ['BUN'], cr: ['CREA', 'CRE', 'CREATININE'], glu: ['GLU', 'GLUCOSE', 'GLUAC'] } },
+  cbc: { name: 'CBC 魚骨圖', items: { wbc: ['WBC'], hgb: ['HGB', 'HB', 'HEMOGLOBIN'], hct: ['HCT'], plt: ['PLT', 'PLATELET'] } },
+};
+const fbNorm = (x) => String(x || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+function fbRows(tb, kind) { // 項目 → 該列在 tb.r 的位置
+  const o = {};
+  (tb.r || []).forEach((r, ri) => { const c = fbNorm(r[0]); for (const [k, al] of Object.entries(FB_DEF[kind].items)) if (!(k in o) && al.includes(c)) o[k] = ri; });
+  return o;
+}
+function fbDraws(tb, kind) { // 有任何一項有值的抽血次序（舊→新）
+  const rows = fbRows(tb, kind); const out = [];
+  (tb.d || []).forEach((t, j) => { if (Object.values(rows).some((ri) => { const v = tb.r[ri][1][j]; return v != null && v !== ''; })) out.push(j); });
+  return out;
+}
+function fishboneSvg(card, ti, kind, narrow, j) {
+  const tb = (card.labs || [])[ti]; if (!tb || !FB_DEF[kind]) return '<div class="empty">沒有資料</div>';
+  const rows = fbRows(tb, kind); const draws = fbDraws(tb, kind);
+  if (j == null || !draws.includes(j)) j = draws[draws.length - 1];
+  if (j == null) return '<div class="empty">沒有資料</div>';
+  const get = (k) => {
+    const ri = rows[k]; if (ri == null) return { v: '—', f: '.' };
+    const raw = tb.r[ri][1][j]; if (raw == null || raw === '') return { v: '—', f: '.' };
+    return { v: String(raw), f: (tb.r[ri][3] || '')[j] || '.' };
+  };
+  const NAMES = { na: 'Na', k: 'K', cl: 'Cl', hco3: 'HCO₃', bun: 'BUN', cr: 'Cr', glu: 'Glucose', wbc: 'WBC', hgb: 'Hb', hct: 'Hct', plt: 'Plt' };
+  const txt = (k, x, y, big) => {
+    const g = get(k); const c = g.f === 'H' || g.f === '!' ? 'var(--hi)' : g.f === 'L' ? 'var(--lo)' : 'var(--tx)';
+    const ar = g.f === 'H' ? '↑' : g.f === 'L' ? '↓' : '';
+    return `<text x="${x}" y="${y - (big ? 26 : 26)}" text-anchor="middle" style="fill:var(--tx2);font-size:13px">${NAMES[k]}</text><text x="${x}" y="${y}" text-anchor="middle" style="fill:${c};font-size:${g.v.length > 6 ? 18 : 24}px;font-weight:700;font-variant-numeric:tabular-nums">${cEsc(g.v)}${ar}</text>`;
+  };
+  const ln = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke:var(--tx2);stroke-width:2.2;stroke-linecap:round"/>`;
+  let g = '';
+  const W = 460; const H = 190;
+  if (kind === 'bmp') {
+    g += ln(14, 95, 372, 95) + ln(128, 22, 128, 168) + ln(238, 22, 238, 168) + ln(330, 22, 372, 95) + ln(330, 168, 372, 95);
+    g += txt('na', 71, 78) + txt('k', 71, 152) + txt('cl', 183, 78) + txt('hco3', 183, 152) + txt('bun', 284, 78) + txt('cr', 284, 152);
+    g += txt('glu', 420, 102);
+  } else {
+    g += ln(14, 95, 446, 95) + ln(140, 22, 320, 168) + ln(140, 168, 320, 22);
+    g += txt('wbc', 76, 82) + txt('hgb', 230, 62) + txt('hct', 230, 154) + txt('plt', 392, 82);
+  }
+  const svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${cEsc(FB_DEF[kind].name)}" style="width:100%;height:auto;display:block;font-family:inherit">${g}</svg>`;
+  return svg;
+}
+function fishboneBlock(card, ti, kind, narrow, j) {
+  const tb = (card.labs || [])[ti]; const draws = fbDraws(tb, kind);
+  const jj = j == null || !draws.includes(j) ? draws[draws.length - 1] : j;
+  return `<div class="sub" style="margin:2px 0 0">${cEsc(FB_DEF[kind].name)} · ${cEsc(fmtMin(tb.d[jj]))}</div>${fishboneSvg(card, ti, kind, narrow, jj)}`;
+}
 /* 生命徵象放大圖的橫軸縮放／平移：按鈕、滑鼠滾輪、雙指縮放、單指／滑鼠拖曳；每次操作就用新的檢視範圍重畫 */
 function wireVzZoom(ov, card, key, narrow, C) {
   const box = ov.querySelector('.vzbox'); if (!box) return;
@@ -10724,12 +10802,20 @@ function bindVitalZoom(root, getCard) {
   root.__vz = 1;
   const open = (cell) => {
     const card = getCard();
-    const key = cell && (cell.getAttribute('data-vz') || cell.getAttribute('data-lz'));
+    const key = cell && (cell.getAttribute('data-vz') || cell.getAttribute('data-lz') || cell.getAttribute('data-fb'));
     if (!card || !key) return;
     const isLab = cell.hasAttribute('data-lz');
+    const isFb = cell.hasAttribute('data-fb');
     const narrow = typeof innerWidth === 'number' && innerWidth < 600;
     let title; let body; let wireNow = 0;
-    if (isLab) {
+    let fbState = null;
+    if (isFb) {
+      const [tis, kind] = key.split('.'); const ti = Number(tis); const tb = (card.labs || [])[ti];
+      const draws = tb ? fbDraws(tb, kind) : []; fbState = { ti, kind, draws, at: draws.length - 1 };
+      title = `${card.a} · ${FB_DEF[kind] ? FB_DEF[kind].name : ''}${tb ? '（' + tb.n + '）' : ''}`;
+      const bs0 = 'font:inherit;border:1px solid var(--ln);background:var(--bg2);color:var(--tx);border-radius:10px;padding:4px 12px;min-width:40px';
+      body = `<div style="display:flex;gap:6px;align-items:center;margin:6px 0"><button type="button" data-fbb="p" style="${bs0}" aria-label="前一次">◀ 前一次</button><button type="button" data-fbb="n" style="${bs0}" aria-label="後一次">後一次 ▶</button></div><div class="fbbox" style="max-width:640px;margin:0 auto">${draws.length ? fishboneBlock(card, ti, kind, narrow, draws[fbState.at]) : '<div class="empty">沒有資料</div>'}</div>`;
+    } else if (isLab) {
       const [ti, ri] = key.split('.').map(Number);
       const tb = (card.labs || [])[ti]; const r = tb && tb.r[ri];
       title = `${card.a} · ${r ? r[0] : ''}${tb ? '（' + tb.n + '）' : ''}`;
@@ -10755,8 +10841,13 @@ function bindVitalZoom(root, getCard) {
     document.addEventListener('keydown', onKey, true);
     (document.body || document.documentElement).appendChild(ov);
     if (wireNow) wireVzZoom(ov, card, key, narrow, wireNow);
+    if (fbState) ov.addEventListener('click', (e) => {
+      const b = e.target.closest && e.target.closest('[data-fbb]'); if (!b || !fbState.draws.length) return;
+      fbState.at = Math.max(0, Math.min(fbState.draws.length - 1, fbState.at + (b.getAttribute('data-fbb') === 'p' ? -1 : 1)));
+      const bx = ov.querySelector('.fbbox'); if (bx) bx.innerHTML = fishboneBlock(card, fbState.ti, fbState.kind, narrow, fbState.draws[fbState.at]);
+    });
   };
-  const SELZ = '.cell[data-vz],tr[data-lz]';
+  const SELZ = '.cell[data-vz],tr[data-lz],.fbx[data-fb]';
   root.addEventListener('click', (e) => { const c = e.target.closest && e.target.closest(SELZ); if (c && root.contains(c)) open(c); });
   root.addEventListener('keydown', (e) => { if (e.key !== 'Enter' && e.key !== ' ') return; const c = e.target.closest && e.target.closest(SELZ); if (c) { e.preventDefault(); open(c); } });
 }
@@ -10785,6 +10876,66 @@ function reportHTML(t) {
 }
 
 /* ===== 版面：區塊順序、顯示與否、主題色（手機／平板的「設定 → 面板」）；layout 沒給＝預設 ===== */
+/* 給藥紀錄 → 矩陣表：橫軸＝藥物（STAT 在前，常規在後），縱軸＝時間（舊到新，依日期分組）。card.mr 每筆 [STAT?, 藥囑全文, 備註, '12/24 11:20、…'] */
+const MAR_MATRIX = true; // 給藥紀錄矩陣表（橫軸藥物、縱軸時間）（藥物為列、日期為欄，仿 Epic MAR 版面）
+function marLabel(order) {
+  const parts = String(order || '').split(' / ');
+  const main = parts[0].replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+  const stop = /^(cap|capsule|tab|tablet|inj|syrup|susp|sol|cream|oint|\*|#|##\*|#\*|\*#|fc|vpp|\d.*|["“].*)$/i;
+  const name = [];
+  for (const w of main.split(' ')) { if (name.length && stop.test(w)) break; name.push(w); }
+  const strength = (/\d+(?:\.\d+)?\s?(?:mg|mcg|ug|g|iu|units?|meq|%|ml)(?:\/\d+\s?ml)?/i.exec(parts[0].replace(/\([^)]*\)/g, ' ')) || [''])[0].replace(/\s+/g, '');
+  return (name.join(' ') + (strength ? ' ' + strength : '')).trim() || main.slice(0, 16);
+}
+function marParse(order) {
+  const parts = String(order || '').split(' / ').map((x) => x.trim());
+  const gen = (/\(([^)]*)\)/.exec(parts[0] || '') || [])[1] || '';
+  const num = parseFloat(String(parts[1] || '').replace(/#/g, ''));
+  const unit = String(parts[2] || '').replace(/#/g, '');
+  const dose = Number.isFinite(num) ? `${num} ${unit}`.trim() : '';
+  const route = parts[3] || '';
+  const rest = parts.slice(4).join(' / ');
+  const fq = /^[A-Za-z&]+/.exec(rest);
+  const freq = fq ? fq[0] : '';
+  return { gen, dose, route, freq, instr: fq ? rest.slice(fq[0].length).trim() : rest };
+}
+function marMatrix(mr) {
+  if (!mr || !mr.length) return '';
+  const meds = mr.map((x) => {
+    const o = marParse(x[1]);
+    const times = String(x[3] || '').split('、').map((t) => t.trim()).filter((t) => /^\d\d\/\d\d \d\d:\d\d$/.test(t));
+    return { k: x[0] ? 'stat' : (/PRN/i.test(o.freq) ? 'prn' : 'reg'), name: marLabel(x[1]), o, note: x[2] || '', times, full: x[1] };
+  });
+  const all = meds.flatMap((m) => m.times);
+  if (!all.length) return '';
+  const mm = (t) => +t.slice(0, 2);
+  const wrap = all.some((t) => mm(t) >= 11) && all.some((t) => mm(t) <= 2);
+  const dkey = (d) => (wrap && mm(d) <= 2 ? 100 + mm(d) : mm(d)) * 100 + (+d.slice(3, 5));
+  const days = [...new Set(all.map((t) => t.slice(0, 5)))].sort((a, b) => dkey(a) - dkey(b));
+  const wk = ['日', '一', '二', '三', '四', '五', '六'];
+  const now = new Date();
+  const wd = (d) => { let y = now.getFullYear(); const dt = new Date(y, mm(d) - 1, +d.slice(3, 5)); if (dt - now > 120 * 86400000) dt.setFullYear(y - 1); return '週' + wk[dt.getDay()]; };
+  const ord = ['reg', 'prn', 'stat'];
+  meds.sort((a, b) => ord.indexOf(a.k) - ord.indexOf(b.k));
+  const cnt = (k) => meds.filter((m) => !k || m.k === k).length;
+  const last = days[days.length - 1];
+  const bd = { reg: '<span class="bd">常規</span>', prn: '<span class="bd pr">PRN</span>', stat: '<span class="bd st">STAT</span>' };
+  let h = `<div class="mar"><input type="radio" name="mf" id="mf0" checked><input type="radio" name="mf" id="mf1"><input type="radio" name="mf" id="mf2"><input type="radio" name="mf" id="mf3">`;
+  h += `<div class="tabs"><label for="mf0">全部 (${cnt()})</label><label for="mf1">STAT (${cnt('stat')})</label><label for="mf2">常規 (${cnt('reg')})</label><label for="mf3">PRN (${cnt('prn')})</label></div>`;
+  h += `<div class="mx"><table><thead><tr><th class="hd">藥物／醫囑</th>${days.map((d) => `<th class="${d === last ? 'nw' : ''}">${cEsc(d)}<small>${wd(d)}${d === last ? ' · 最新' : ''}</small></th>`).join('')}</tr></thead><tbody>`;
+  for (const m of meds) {
+    const sub = [m.o.dose, m.o.route, m.o.freq].filter(Boolean).join(' • ');
+    const tl = [m.o.gen, m.o.instr].filter(Boolean).join(' • ');
+    h += `<tr data-k="${m.k}"><th scope="row" title="${cEsc(m.full)}"><div class="mn">${bd[m.k]}${cEsc(m.name)}</div><div class="ms">${cEsc(sub)}</div>${tl ? `<div class="mt">${cEsc(tl.slice(0, 90))}</div>` : ''}${m.note ? `<div class="mt"><b>備註</b> ${cEsc(m.note)}</div>` : ''}</th>`;
+    for (const d of days) {
+      const ts = m.times.filter((t) => t.startsWith(d)).map((t) => t.slice(6)).sort();
+      h += `<td class="${d === last ? 'nw' : ''}">${ts.length ? ts.map((t) => `<span class="ch"><i></i>${cEsc(t)}</span>`).join('') : '<span class="no">—</span>'}</td>`;
+    }
+    h += '</tr>';
+  }
+  return h + '</tbody></table></div><div class="sub">綠點＝護理實際給藥時間（簽用紀錄）；左邊欄固定，可左右捲動；備註＝藍字備註</div></div>';
+}
+
 const CARD_SECS = [['hw', '身高體重'], ['hn', '住院註記提示'], ['al', '過敏'], ['dx', '住院診斷'], ['ad_cc', '主訴（入院）'], ['ad_pi', '現在疾病（入院）'], ['ad_ph', '過去病史（入院）'], ['ad_im', '臆斷（入院）'], ['vit', '生命徵象'], ['lab', '檢驗'], ['med', '目前使用中藥品'], ['mr', '給藥紀錄'], ['io', 'I/O、引流（NIS）'], ['ord', '檢查檢驗醫囑'], ['rd', '一般報告內文'], ['sg', '手術史'], ['dc', '出院病摘'], ['op', '門診紀錄'], ['nt', '病程紀錄'], ['er', '急診紀錄'], ['cs', '會診紀錄'], ['ex', '補充頁'], ['trt', '治療處置'], ['nur', '護理紀錄'], ['na', '護理入院評估']];
 function normLayout(l) {
   l = l || {};
@@ -10870,6 +11021,10 @@ S('lab');
         }).join('')}</tr>`);
       });
       P('</table>');
+      for (const kind of ['bmp', 'cbc']) {
+        if (Object.keys(fbRows(tb, kind)).length < 2 || !fbDraws(tb, kind).length) continue;
+        P(`<div class="fbx" data-fb="${ti}.${kind}" role="button" tabindex="0" aria-label="${cEsc(FB_DEF[kind].name)}，點一下看放大圖" style="max-width:380px;margin:8px 0;cursor:pointer;-webkit-tap-highlight-color:rgba(37,125,224,.18)">${fishboneBlock(card, ti, kind, true)}</div>`);
+      }
     });
   }
 
@@ -10893,8 +11048,9 @@ S('med');
 
 S('mr');
   if (card.mr && card.mr.length) {
+    const list = card.mr.map((x) => `<div class="med"><span class="n">${x[0] ? '<span class="tag">STAT</span>' : ''}${cEsc(x[1])}${x[2] ? ` <span class="chip">${cEsc(x[2])}</span>` : ''}</span><span class="d">${cEsc(x[3] || '（沒有執行時間）')}</span></div>`).join('');
     P(`<h2>給藥紀錄（護理實際給藥時間，共 ${card.mr.length} 筆）</h2>`);
-    for (const x of card.mr) P(`<div class="med"><span class="n">${x[0] ? '<span class="tag">STAT</span>' : ''}${cEsc(x[1])}${x[2] ? ` <span class="chip">${cEsc(x[2])}</span>` : ''}</span><span class="d">${cEsc(x[3] || '（沒有執行時間）')}</span></div>`);
+    if (MAR_MATRIX) { P(marMatrix(card.mr)); P(`<details><summary>逐筆明細</summary>${list}</details>`); } else P(list);
   }
 S('io');
   // I/O
