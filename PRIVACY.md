@@ -1,6 +1,6 @@
 # Privacy Policy — Ward Round Helper (read-only HIS capture)
 
-Last updated: 2026-12-17
+Last updated: 2026-12-30
 
 (繁體中文版在下方 / Traditional Chinese version below.)
 
@@ -24,6 +24,9 @@ So that a new computer or phone can restore its settings with only the password,
 
 The directory also records the creation and last-lookup times. Records not looked up for more than 400 days are deleted automatically. The developer cannot see the password, the URL, or any patient data. The user can delete their own record at any time with "註銷帳號" (deregister).
 
+## Optional permission: pop-up setting for the hospital site
+The extension declares the browser permission `contentSettings` as an **optional** permission. It is not requested at install. It is requested only when the user clicks the "Allow HIS pop-ups" button (in the extension's own page, shown as a small floating window on the hospital page or in the toolbar popup) and the user approves the browser's prompt. When granted, the extension sets the browser's pop-up setting to "Allow" for `*.vghtpe.gov.tw` only, so that the hospital system's own windows (for example medication administration records and nursing I/O charts) are not blocked during collection. This setting does not read, collect or transmit any data. The user can revoke it at any time with the "Cancel allow" button in the toolbar popup, or in the browser's site settings.
+
 ## What we do not do
 We do not collect personally identifying information, run analytics or tracking, show ads, sell or transfer data, or load or execute remote code (all code is bundled inside the extension package).
 
@@ -37,7 +40,7 @@ https://github.com/ianlee911005/round/issues
 
 # 查房小幫手 隱私權政策（繁體中文）
 
-最後更新：2026-12-17
+最後更新：2026-12-30
 
 ## 這個擴充功能做什麼
 「查房小幫手（HIS 唯讀擷取）」只在醫院 HIS 病歷頁面（`web9.vghtpe.gov.tw/emr/qemr/`、`rkeprd.vghtpe.gov.tw`）執行。使用者本人登入後，它以**唯讀**方式整理畫面上已經能看到的病人資料，在使用者自己的電腦上產生去識別化的文字資料包，也可以做成「查房卡」。它不會點擊或送出任何會修改、刪除、開立醫囑的按鈕。
@@ -58,6 +61,9 @@ https://github.com/ianlee911005/round/issues
 2. 用密碼加密後的「使用者自己的 Google Sheet 網址」。
 
 電話簿另外記錄建立與最後查詢時間，超過 400 天沒有查詢的紀錄會自動刪除。開發者看不到密碼、網址或任何病人資料。使用者按「註銷帳號」即可刪除自己的紀錄。
+
+## 選用權限：允許醫院網站彈出視窗
+擴充功能把瀏覽器權限 `contentSettings` 宣告為**選用**權限，安裝時不會要求。只有使用者在擴充功能自己的畫面（醫院頁面上浮出的小視窗，或工具列圖示的彈窗）按下「允許 HIS 開彈出視窗」，並同意瀏覽器的詢問後才會取得。取得後，擴充功能只會把 `*.vghtpe.gov.tw` 的彈出視窗設定改成「允許」，讓收集時醫院系統自己開的視窗（例如給藥紀錄、護理輸入輸出量表）不被擋住。這項設定不讀取、不蒐集、不傳送任何資料。使用者可以隨時在工具列圖示按「取消允許」，或在瀏覽器的網站設定中撤銷。
 
 ## 我們不做的事
 不收集個人身分資料、不做數據分析或追蹤、不放廣告、不出售或轉讓資料、不載入或執行遠端程式碼（所有程式碼都包在套件內）。
